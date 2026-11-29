@@ -145,12 +145,13 @@ function PlaylistActions({
   onDeleted?: () => void
 }) {
   const { items, dialogs } = usePlaylistMenu(playlist, { onSchedule, onDeleted })
-  const pendingReview =
-    playlist.status === 'pending_review' && strategyPolicy(playlist.strategy).section === 'custom'
+  const section = strategyPolicy(playlist.strategy).section
+  const pendingReview = playlist.status === 'pending_review' && section === 'custom'
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      {pendingReview ? (
+      {/* Seasonal playlists are generated and torn down by their window. */}
+      {section === 'seasonal' ? null : pendingReview ? (
         <PushToPlexButton playlistId={playlist.id} onPushed={onRefetch} size="lg" />
       ) : (
         <GenerateButton playlistId={playlist.id} onGenerated={onRefetch} size="lg" />

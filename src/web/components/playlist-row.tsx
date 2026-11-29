@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { strategyPolicy } from '@/core/playlists/policy'
+import { getSeasonalPreset } from '@/core/playlists/seasonal-presets'
 import type { PlaylistRow as PlaylistRowData } from '../lib/api'
 import {
   formatPlaylistRelativeTime,
@@ -18,6 +19,17 @@ import {
   usePlaylistMenu,
 } from './playlist-row-actions'
 import { ActionMenu } from './ui/action-menu'
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+// Seasonal rows are pushed and torn down by the server's seasonal tick, so
+// instead of a schedule they show when they're live.
+function seasonalWindowText(playlist: PlaylistRowData): string | null {
+  const window =
+    playlist.config?.windowOverride ?? getSeasonalPreset(playlist.config?.presetKey)?.window
+  if (!window) return null
+  return `Automatic · ${MONTHS[window.startMonth - 1]} ${window.startDay} – ${MONTHS[window.endMonth - 1]} ${window.endDay}`
+}
 
 // Per-row "how it's made" line for the built-in strategies.
 export function describePlaylist(row: PlaylistRowData): string | null {
@@ -78,7 +90,9 @@ export function PlaylistRow({
   const { items, dialogs } = usePlaylistMenu(playlist, menu)
   const section = strategyPolicy(playlist.strategy).section
   const typeBadge = strategyBadge(playlist.strategy)
-  const statusBadge = STATUS_BADGES[playlist.status]
+  const seasonal = section === 'seasonal'
+  // Seasonal 'pending_review' only means "out of season" -- not something to review.
+  const statusBadge = seasonal ? undefined : STATUS_BADGES[playlist.status]
   const pendingReview = playlist.status === 'pending_review' && section === 'custom'
   // Daily Mix is always on and seasonal rows are switched by their preset,
   // so neither gets its own toggle here.
@@ -94,13 +108,20 @@ export function PlaylistRow({
         : `${playlist.trackCount} ${playlist.trackCount === 1 ? 'track' : 'tracks'}`,
     )
   }
-  if (section !== 'seasonal') meta.push(formatSchedule(playlist.schedule))
-  meta.push(
-    playlist.lastGeneratedAt
-      ? `Updated ${formatPlaylistRelativeTime(playlist.lastGeneratedAt, 'never')}`
-      : 'Not generated yet',
-  )
-  if (playlist.status === 'pending_review' && playlist.reviewExpiresAt) {
+  if (seasonal) {
+    const windowText = seasonalWindowText(playlist)
+    if (windowText) meta.push(windowText)
+  } else {
+    meta.push(formatSchedule(playlist.schedule))
+  }
+  if (!seasonal || playlist.lastGeneratedAt) {
+    meta.push(
+      playlist.lastGeneratedAt
+        ? `Updated ${formatPlaylistRelativeTime(playlist.lastGeneratedAt, 'never')}`
+        : 'Not generated yet',
+    )
+  }
+  if (!seasonal && playlist.status === 'pending_review' && playlist.reviewExpiresAt) {
     meta.push(`Expires ${formatPlaylistRelativeTime(playlist.reviewExpiresAt, 'never')}`)
   }
 
@@ -160,7 +181,7 @@ export function PlaylistRow({
           className="flex items-center gap-2 ml-auto shrink-0"
           onClick={(e) => e.stopPropagation()}
         >
-          {pendingReview ? (
+          {seasonal ? null : pendingReview ? (
             <PushToPlexButton playlistId={playlist.id} onPushed={onChanged} />
           ) : (
             <GenerateButton

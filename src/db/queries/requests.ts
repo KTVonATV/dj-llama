@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNotNull, isNull, or } from 'drizzle-orm'
+import { and, count, desc, eq, isNotNull, isNull, lt, or, sql } from 'drizzle-orm'
 import type { RequestHistoryEntry } from '@/core/pipeline/track-taste'
 import type { Database } from '@/db'
 import { requests, users } from '@/db/schema'
@@ -219,6 +219,12 @@ export async function listPendingRequests(
             eq(users.isOwner, false),
             eq(users.autoApproveRequests, false),
           ),
+          // ...unless the auto-dispatch clearly never finished (crash,
+          // restart, or a paused import that won't retry it). Past 10
+          // minutes it's stuck, not in flight -- surface it so an admin can
+          // approve or reject it instead of it reading "Pending Approval"
+          // forever with nothing to act on.
+          lt(requests.createdAt, sql`now() - interval '10 minutes'`),
         ),
       ),
     )

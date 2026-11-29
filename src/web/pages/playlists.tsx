@@ -11,7 +11,6 @@ import { DescribeVibeDialog, useAiConfigured } from '../components/describe-vibe
 import { ImportPlaylistDialog, ImportSettingsDialog } from '../components/import-playlist'
 import { PlaylistForm } from '../components/playlist-form'
 import { PlaylistRow as PlaylistRowView } from '../components/playlist-row'
-import { GenerateButton } from '../components/playlist-row-actions'
 import { SeasonCover } from '../components/season-cover'
 import { SeasonalTrackEditor } from '../components/seasonal-track-editor'
 import { Toggle } from '../components/toggle'
@@ -181,8 +180,8 @@ function SeasonalPresetRow({
     : row.status === 'active' && row.pushedToPlex
       ? 'Live in Plex'
       : inSeason
-        ? 'Not generated yet'
-        : `Goes live ${MONTH_ABBR[window.startMonth - 1]} ${window.startDay}`
+        ? 'Going live shortly'
+        : `Goes live automatically ${MONTH_ABBR[window.startMonth - 1]} ${window.startDay}`
 
   return (
     <div className="py-2.5 space-y-2">
@@ -225,7 +224,6 @@ function SeasonalPresetRow({
                 {row.trackCount ? `${row.trackCount} songs · ` : ''}
                 {status}
               </span>
-              <GenerateButton playlistId={row.id} onGenerated={onChanged} />
             </div>
           )}
           {row && expanded && (
@@ -688,9 +686,14 @@ export function PlaylistsPage() {
     Section,
     number
   >
+  // Seasonal rows only join the main list while they're live in Plex; the
+  // rest of the year they live under the Seasonal filter's preset panel.
+  const isLiveSeasonal = (p: PlaylistRow) => p.status === 'active' && p.pushedToPlex
   const visibleRows =
     filter === 'all'
-      ? SECTION_ORDER.flatMap(bySection)
+      ? SECTION_ORDER.flatMap((s) =>
+          s === 'seasonal' ? bySection(s).filter(isLiveSeasonal) : bySection(s),
+        )
       : filter === 'all-users' || filter === 'seasonal'
         ? []
         : bySection(filter)
