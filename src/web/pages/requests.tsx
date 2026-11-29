@@ -2,10 +2,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   Check,
   Disc3,
-  ListPlus,
   Loader2,
   Music,
-  RefreshCw,
+  Plus,
+  RotateCcw,
   SearchIcon,
   User as UserIcon,
   X,
@@ -20,6 +20,7 @@ import { LibraryAlbumCoverageBadge } from '../components/library-album-coverage-
 import { PagerBar } from '../components/pager-bar'
 import { Button } from '../components/ui/button'
 import { Card, CardContent } from '../components/ui/card'
+import { Segmented } from '../components/ui/segmented'
 import { useDebouncedValue } from '../hooks/use-debounced-value'
 import {
   approveRequest,
@@ -42,10 +43,14 @@ import {
 
 type SearchMode = 'artists' | 'tracks'
 
+const SEARCH_MODE_KEY = 'djllama:requests-mode'
+const SEARCH_QUERY_KEY = 'djllama:requests-query'
+const SEARCH_TRACK_KEY = 'djllama:requests-track-query'
+
 const MY_REQUESTS_PAGE_SIZE = 10
 
 const REQUEST_STATUS_LABEL: Record<RequestRecord['status'], string> = {
-  pending: 'Pending approval',
+  pending: 'Pending Approval',
   dispatched: 'Sent to Lidarr',
   failed: 'Failed',
   rejected: 'Rejected',
@@ -220,7 +225,11 @@ function RequestRow({
             aria-label="Retry"
             title="Retry"
           >
-            <RefreshCw size={14} className={retrying ? 'animate-spin' : undefined} />
+            <RotateCcw
+              size={14}
+              className={retrying ? 'animate-spin' : undefined}
+              aria-hidden="true"
+            />
           </Button>
         )}
         {onDismiss && (
@@ -242,8 +251,16 @@ function RequestRow({
 
 export function RequestsPage() {
   const queryClient = useQueryClient()
-  const [mode, setMode] = useState<SearchMode>('artists')
-  const [query, setQuery] = useState('')
+  // Kept for the tab's session so Back from an artist or album page lands on
+  // the same results instead of an empty search box.
+  const [mode, setMode] = useState<SearchMode>(
+    () => (sessionStorage.getItem(SEARCH_MODE_KEY) as SearchMode | null) ?? 'artists',
+  )
+  const [query, setQuery] = useState(() => sessionStorage.getItem(SEARCH_QUERY_KEY) ?? '')
+  useEffect(() => {
+    sessionStorage.setItem(SEARCH_MODE_KEY, mode)
+    sessionStorage.setItem(SEARCH_QUERY_KEY, query)
+  }, [mode, query])
   // A real debounce (useDeferredValue isn't one) -- each search fans out to
   // Lidarr's metadata proxy, so firing per keystroke queued up work nobody
   // would ever see. Superseded requests are also aborted via `signal`.
@@ -252,9 +269,17 @@ export function RequestsPage() {
   // Track search hits MusicBrainz directly (no Lidarr proxy exists for
   // recording search), which is rate-limited to ~1 req/sec and needs a
   // follow-up request per result -- too slow to run on every keystroke, so
-  // it only searches on explicit submit (Enter / button), not live typing.
-  const [trackQuery, setTrackQuery] = useState('')
+  // it waits for a longer typing pause than the artist search (Enter still
+  // searches immediately).
+  const [trackQuery, setTrackQuery] = useState(() => sessionStorage.getItem(SEARCH_TRACK_KEY) ?? '')
+  useEffect(() => {
+    sessionStorage.setItem(SEARCH_TRACK_KEY, trackQuery)
+  }, [trackQuery])
   const [submittedTrackQuery, setSubmittedTrackQuery] = useState('')
+  const debouncedTrackQuery = useDebouncedValue(trackQuery.trim(), 900)
+  useEffect(() => {
+    if (debouncedTrackQuery.length >= 2) setSubmittedTrackQuery(debouncedTrackQuery)
+  }, [debouncedTrackQuery])
 
   // Deep link from a missing-playlist-track entry (playlists.tsx's "Search &
   // Request" action) -- prefills and runs the track search immediately
@@ -602,30 +627,141 @@ export function RequestsPage() {
       <div>
         <h1 className="text-2xl font-display tracking-wide text-text mb-1">{'Search & Request'}</h1>
         <p className="text-sm text-muted">
-          Search for a specific artist or album to request from Lidarr
+          Find an artist, album or song and request it from Lidarr.
         </p>
       </div>
 
-      <div className="flex items-center gap-1 bg-surface border border-border rounded-lg p-1 w-fit">
-        <button
-          type="button"
-          onClick={() => setMode('artists')}
-          className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
-            mode === 'artists' ? 'bg-accent text-accent-fg' : 'text-muted hover:text-text'
-          }`}
-        >
-          {'Artists & Albums'}
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode('tracks')}
-          className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
-            mode === 'tracks' ? 'bg-accent text-accent-fg' : 'text-muted hover:text-text'
-          }`}
-        >
-          Tracks
-        </button>
-      </div>
+      {currentUser?.isAdmin && (pendingQuery.data?.length ?? 0) > 0 && (
+        <Card>
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h2 className="text-sm font-semibold text-text">
+                Pending Approval ({pendingQuery.data?.length})
+              </h2>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-approve border-approve/40 hover:bg-approve/10"
+                  onClick={() => setShowApproveAllConfirm(true)}
+                  disabled={bulkActing || approve.isPending || reject.isPending}
+                >
+                  {bulkAction === 'approve' && bulkProgress ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      {bulkProgress.done}/{bulkProgress.total}
+                    </>
+                  ) : (
+                    'Approve All'
+                  )}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-reject border-reject/40 hover:bg-reject/10"
+                  onClick={() => setShowRejectAllConfirm(true)}
+                  disabled={bulkActing || approve.isPending || reject.isPending}
+                >
+                  {bulkAction === 'reject' && bulkProgress ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      {bulkProgress.done}/{bulkProgress.total}
+                    </>
+                  ) : (
+                    'Reject All'
+                  )}
+                </Button>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {pendingQuery.data?.map((req: PendingRequestRecord) => (
+                <div key={req.id} className="rounded-lg border border-border p-3 space-y-2">
+                  <div className="flex items-center gap-3">
+                    <RequestThumb req={req} />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-text truncate">
+                        {req.kind === 'album' ? req.albumTitle : req.artistName}
+                      </p>
+                      <p className="text-xs text-muted truncate">
+                        {req.kind === 'album' ? req.artistName : 'Whole Discography'}
+                      </p>
+                      <p className="text-xs text-muted truncate">
+                        Requested by {req.requestedByUsername}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-reject border-reject/40 hover:bg-reject/10 hover:text-reject"
+                      onClick={() =>
+                        setRejectingId((current) => (current === req.id ? null : req.id))
+                      }
+                      disabled={bulkActing || approve.isPending || reject.isPending}
+                      aria-label={`Reject request for ${req.kind === 'album' ? req.albumTitle : req.artistName}`}
+                    >
+                      {reject.isPending && reject.variables?.id === req.id ? (
+                        <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                      ) : (
+                        <X size={14} aria-hidden="true" />
+                      )}
+                      Reject
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => approve.mutate(req.id)}
+                      disabled={bulkActing || approve.isPending || reject.isPending}
+                      aria-label={`Approve request for ${req.kind === 'album' ? req.albumTitle : req.artistName}`}
+                      title="Approve and send to Lidarr"
+                    >
+                      {approve.isPending && approve.variables === req.id ? (
+                        <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Check size={14} aria-hidden="true" />
+                      )}
+                      Approve
+                    </Button>
+                  </div>
+                  {rejectingId === req.id && (
+                    <div className="flex items-center gap-2 pl-[3.75rem]">
+                      <input
+                        type="text"
+                        value={rejectReason}
+                        onChange={(e) => setRejectReason(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') confirmReject(req.id)
+                          if (e.key === 'Escape') setRejectingId(null)
+                        }}
+                        placeholder="Reason (optional)"
+                        className="flex-1 min-w-0 px-2 py-1 text-xs bg-bg border border-border rounded text-text placeholder:text-muted focus:outline-none focus:border-accent"
+                      />
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => confirmReject(req.id)}
+                        disabled={reject.isPending}
+                      >
+                        Confirm Reject
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <Segmented
+        label="Search for"
+        options={[
+          { value: 'artists' as const, label: 'Artists & Albums' },
+          { value: 'tracks' as const, label: 'Songs' },
+        ]}
+        value={mode}
+        onChange={setMode}
+      />
 
       {mode === 'artists' ? (
         <div className="relative">
@@ -635,7 +771,8 @@ export function RequestsPage() {
           />
           <input
             type="search"
-            placeholder="Search albums and artists..."
+            placeholder="Search artists and albums..."
+            aria-label="Search artists and albums"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full pl-9 pr-4 py-2.5 bg-surface border border-border rounded-lg text-text placeholder:text-muted text-sm focus:outline-none focus:border-accent transition-colors"
@@ -651,6 +788,7 @@ export function RequestsPage() {
             <input
               type="search"
               placeholder="Search for a song title..."
+              aria-label="Search songs"
               value={trackQuery}
               onChange={(e) => setTrackQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -659,12 +797,6 @@ export function RequestsPage() {
               className="w-full pl-9 pr-4 py-2.5 bg-surface border border-border rounded-lg text-text placeholder:text-muted text-sm focus:outline-none focus:border-accent transition-colors"
             />
           </div>
-          <Button
-            onClick={submitTrackSearch}
-            disabled={trackQuery.trim().length < 2 || isTrackPending}
-          >
-            {isTrackPending ? 'Searching...' : 'Search'}
-          </Button>
         </div>
       )}
 
@@ -721,12 +853,12 @@ export function RequestsPage() {
                 </div>
               </Link>
               {album.alreadyOwned ? (
-                <span className="text-xs text-approve px-2 py-1 whitespace-nowrap">
-                  Already in your library
+                <span className="text-xs px-2 py-0.5 rounded-full bg-approve/15 text-approve whitespace-nowrap">
+                  In Library
                 </span>
               ) : (
                 <Button
-                  size="icon"
+                  size="sm"
                   variant="outline"
                   onClick={() => requestAlbum(album)}
                   disabled={
@@ -735,15 +867,22 @@ export function RequestsPage() {
                     !album.artistMbid
                   }
                   aria-label="Request"
-                  title="Request"
+                  title="Request this album from Lidarr"
+                  className="shrink-0"
                 >
                   {justRequested === album.releaseGroupMbid ? (
-                    <Check size={16} className="text-approve" />
+                    <>
+                      <Check size={14} className="text-approve" aria-hidden="true" />
+                      Requested
+                    </>
                   ) : submit.isPending &&
                     submit.variables?.releaseGroupMbid === album.releaseGroupMbid ? (
-                    <Loader2 size={16} className="animate-spin" />
+                    <Loader2 size={14} className="animate-spin" aria-hidden="true" />
                   ) : (
-                    <ListPlus size={16} />
+                    <>
+                      <Plus size={14} aria-hidden="true" />
+                      Request
+                    </>
                   )}
                 </Button>
               )}
@@ -825,12 +964,12 @@ export function RequestsPage() {
                 </div>
               </Link>
               {track.inLidarr ? (
-                <span className="text-xs text-approve px-2 py-1 whitespace-nowrap">
-                  Already in Lidarr
+                <span className="text-xs px-2 py-0.5 rounded-full bg-approve/15 text-approve whitespace-nowrap">
+                  In Lidarr
                 </span>
               ) : (
                 <Button
-                  size="icon"
+                  size="sm"
                   variant="outline"
                   onClick={() => requestTrackAlbum(track)}
                   disabled={
@@ -838,15 +977,22 @@ export function RequestsPage() {
                     submit.variables?.releaseGroupMbid === track.releaseGroupMbid
                   }
                   aria-label="Request"
-                  title="Request"
+                  title="Request this album from Lidarr"
+                  className="shrink-0"
                 >
                   {justRequested === track.releaseGroupMbid ? (
-                    <Check size={16} className="text-approve" />
+                    <>
+                      <Check size={14} className="text-approve" aria-hidden="true" />
+                      Requested
+                    </>
                   ) : submit.isPending &&
                     submit.variables?.releaseGroupMbid === track.releaseGroupMbid ? (
-                    <Loader2 size={16} className="animate-spin" />
+                    <Loader2 size={14} className="animate-spin" aria-hidden="true" />
                   ) : (
-                    <ListPlus size={16} />
+                    <>
+                      <Plus size={14} aria-hidden="true" />
+                      Request
+                    </>
                   )}
                 </Button>
               )}
@@ -855,147 +1001,17 @@ export function RequestsPage() {
         </div>
       )}
 
-      {currentUser?.isAdmin && (pendingQuery.data?.length ?? 0) > 0 && (
-        <Card>
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h2 className="text-sm font-semibold text-text">
-                Pending approval ({pendingQuery.data?.length})
-              </h2>
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="text-approve border-approve/40 hover:bg-approve/10"
-                  onClick={() => setShowApproveAllConfirm(true)}
-                  disabled={bulkActing || approve.isPending || reject.isPending}
-                >
-                  {bulkAction === 'approve' && bulkProgress ? (
-                    <>
-                      <Loader2 size={14} className="animate-spin" />
-                      {bulkProgress.done}/{bulkProgress.total}
-                    </>
-                  ) : (
-                    'Approve All'
-                  )}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="text-reject border-reject/40 hover:bg-reject/10"
-                  onClick={() => setShowRejectAllConfirm(true)}
-                  disabled={bulkActing || approve.isPending || reject.isPending}
-                >
-                  {bulkAction === 'reject' && bulkProgress ? (
-                    <>
-                      <Loader2 size={14} className="animate-spin" />
-                      {bulkProgress.done}/{bulkProgress.total}
-                    </>
-                  ) : (
-                    'Reject All'
-                  )}
-                </Button>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {pendingQuery.data?.map((req: PendingRequestRecord) => (
-                <div key={req.id} className="rounded-lg border border-border p-3 space-y-2">
-                  <div className="flex items-center gap-3">
-                    <RequestThumb req={req} />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-text truncate">
-                        {req.kind === 'album' ? req.albumTitle : req.artistName}
-                      </p>
-                      <p className="text-xs text-muted truncate">
-                        {req.kind === 'album' ? req.artistName : 'whole discography'}
-                      </p>
-                      <p className="text-xs text-muted truncate">
-                        requested by {req.requestedByUsername}
-                      </p>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => approve.mutate(req.id)}
-                      disabled={bulkActing || approve.isPending || reject.isPending}
-                      aria-label="Sent to Lidarr"
-                    >
-                      {approve.isPending && approve.variables === req.id ? (
-                        <Loader2 size={14} className="animate-spin" />
-                      ) : (
-                        <Check size={14} />
-                      )}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() =>
-                        setRejectingId((current) => (current === req.id ? null : req.id))
-                      }
-                      disabled={bulkActing || approve.isPending || reject.isPending}
-                      aria-label="Rejected"
-                    >
-                      {reject.isPending && reject.variables?.id === req.id ? (
-                        <Loader2 size={14} className="animate-spin" />
-                      ) : (
-                        <X size={14} />
-                      )}
-                    </Button>
-                  </div>
-                  {rejectingId === req.id && (
-                    <div className="flex items-center gap-2 pl-[3.75rem]">
-                      <input
-                        type="text"
-                        value={rejectReason}
-                        onChange={(e) => setRejectReason(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') confirmReject(req.id)
-                          if (e.key === 'Escape') setRejectingId(null)
-                        }}
-                        placeholder="Reason (optional)"
-                        className="flex-1 min-w-0 px-2 py-1 text-xs bg-bg border border-border rounded text-text placeholder:text-muted focus:outline-none focus:border-accent"
-                      />
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => confirmReject(req.id)}
-                        disabled={reject.isPending}
-                      >
-                        Confirm reject
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1 bg-surface border border-border rounded-lg p-1 w-fit min-w-0">
-            <button
-              type="button"
-              onClick={() => selectMyRequestsTab('open')}
-              className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
-                myRequestsTab === 'open' ? 'bg-accent text-accent-fg' : 'text-muted hover:text-text'
-              }`}
-            >
-              Open Requests
-            </button>
-            <button
-              type="button"
-              onClick={() => selectMyRequestsTab('in_library')}
-              className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
-                myRequestsTab === 'in_library'
-                  ? 'bg-accent text-accent-fg'
-                  : 'text-muted hover:text-text'
-              }`}
-            >
-              Added to Library
-            </button>
-          </div>
+          <Segmented
+            label="Your requests"
+            options={[
+              { value: 'open' as const, label: 'Open Requests' },
+              { value: 'in_library' as const, label: 'Added to Library' },
+            ]}
+            value={myRequestsTab}
+            onChange={selectMyRequestsTab}
+          />
           {myRequestsTab === 'open' &&
             ((myRequestsQuery.data?.failedCount ?? 0) > 0 || retryingFailed) && (
               // Icon + failed count on phones so it stays on the tabs' row
@@ -1020,7 +1036,7 @@ export function RequestsPage() {
                   </>
                 ) : (
                   <>
-                    <RefreshCw size={14} aria-hidden="true" />
+                    <RotateCcw size={14} aria-hidden="true" />
                     <span className="hidden sm:inline">Retry Failed</span>
                     <span className="sm:hidden tabular-nums">
                       {myRequestsQuery.data?.failedCount}
@@ -1072,7 +1088,7 @@ export function RequestsPage() {
 
       {showApproveAllConfirm && (
         <ConfirmDialog
-          title="Approve all pending requests?"
+          title="Approve All Pending Requests?"
           message={`This approves all ${pendingQuery.data?.length ?? 0} pending requests and sends them to Lidarr. This cannot be undone in bulk.`}
           confirmLabel="Approve All"
           destructive={false}
@@ -1085,7 +1101,7 @@ export function RequestsPage() {
       )}
       {showRejectAllConfirm && (
         <ConfirmDialog
-          title="Reject all pending requests?"
+          title="Reject All Pending Requests?"
           message={`This rejects all ${pendingQuery.data?.length ?? 0} pending requests. This cannot be undone in bulk.`}
           confirmLabel="Reject All"
           onConfirm={() => {
@@ -1097,7 +1113,7 @@ export function RequestsPage() {
       )}
       {showClearAllConfirm && (
         <ConfirmDialog
-          title="Clear all from Added to Library?"
+          title="Clear All From Added to Library?"
           message={`This removes all ${myRequestsQuery.data?.total ?? 0} items from this list. This cannot be undone.`}
           confirmLabel="Clear All"
           onConfirm={() => {

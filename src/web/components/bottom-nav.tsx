@@ -1,13 +1,12 @@
-import { Compass, LayoutDashboard, ListMusic, Search } from 'lucide-react'
+import { Compass, LayoutDashboard, ListMusic, Search, Settings } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { cn } from '../lib/utils'
 
 /**
  * Mobile-only bottom navigation bar. Hidden on md+ breakpoints.
  * Fixed to bottom of screen, above any content via z-index. Everything not
- * on this short list (Genres, Settings, ...) is still reachable from the
- * hamburger menu or the profile menu -- this bar is deliberately just the
- * handful of most-used destinations.
+ * on this short list (Taste Map, theme, ...) is still reachable from the
+ * profile menu -- this bar is deliberately just the most-used destinations.
  */
 export function BottomNav({ pendingRequestsCount = 0 }: { pendingRequestsCount?: number }) {
   const location = useLocation()
@@ -25,7 +24,7 @@ export function BottomNav({ pendingRequestsCount = 0 }: { pendingRequestsCount?:
     { to: '/', label: 'Dashboard', Icon: LayoutDashboard, exact: true },
     {
       to: '/requests',
-      label: 'Search',
+      label: 'Requests',
       Icon: Search,
       exact: false,
       badge: pendingRequestsCount,
@@ -38,6 +37,7 @@ export function BottomNav({ pendingRequestsCount = 0 }: { pendingRequestsCount?:
       override: discoverActive,
     },
     { to: '/playlists', label: 'Playlists', Icon: ListMusic, exact: false },
+    { to: '/settings', label: 'Settings', Icon: Settings, exact: false },
   ]
   return (
     <nav
@@ -53,11 +53,11 @@ export function BottomNav({ pendingRequestsCount = 0 }: { pendingRequestsCount?:
             className={({ isActive }) => {
               const active = override ?? isActive
               return cn(
-                'relative flex min-h-11 min-w-[52px] flex-col items-center justify-center gap-0.5 rounded-md px-3 py-1 transition-colors focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2',
+                'relative flex min-h-11 min-w-[48px] flex-col items-center justify-center gap-0.5 rounded-md px-2 py-1 transition-colors focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2',
                 active ? 'text-accent' : 'text-muted hover:text-text',
               )
             }}
-            aria-label={label}
+            aria-label={badge ? `${label}, ${badge} awaiting approval` : label}
           >
             {({ isActive }) => {
               const active = override ?? isActive

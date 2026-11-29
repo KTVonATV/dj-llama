@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MoreHorizontal, RefreshCw } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { errMsg } from '@/core/validation'
 import { ConfirmDialog } from '../components/confirm-dialog'
 import { Hint } from '../components/hint'
+import { ActionMenu, type ActionMenuItem } from '../components/ui/action-menu'
 import { Button } from '../components/ui/button'
-import { useClickOutside } from '../hooks/use-click-outside'
 import {
   type AdminUser,
   deleteUserApi,
@@ -24,12 +24,12 @@ const GROUPS: { id: Group; title: string; help: string }[] = [
   { id: 'active', title: 'Using DJ Llama', help: 'Have signed in at least once.' },
   {
     id: 'invited',
-    title: "Haven't signed in yet",
+    title: "Haven't Signed In Yet",
     help: 'Have Plex access to your music, but have never opened DJ Llama.',
   },
   {
     id: 'noAccess',
-    title: 'No Music access',
+    title: 'No Music Access',
     help: "Shared on your Plex server, but not your Music library, so they can't use DJ Llama.",
   },
 ]
@@ -62,65 +62,6 @@ const AVATAR_CLASSES: Record<Group, string> = {
 }
 
 const pill = 'shrink-0 text-[11px] font-medium leading-none px-1.5 py-1 rounded'
-
-type MenuItem = {
-  label: string
-  description?: string
-  onSelect: () => void
-  disabledReason?: string
-  destructive?: boolean
-}
-
-function ActionsMenu({ username, items }: { username: string; items: MenuItem[] }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useClickOutside(ref, () => setOpen(false), open)
-
-  return (
-    <div ref={ref} className="relative shrink-0">
-      <button
-        type="button"
-        aria-label={`Actions for ${username}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="flex h-9 w-9 items-center justify-center rounded-md text-muted hover:text-text hover:bg-bg transition-colors"
-      >
-        <MoreHorizontal size={18} aria-hidden />
-      </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full z-20 mt-1 w-64 rounded-lg border border-border bg-surface p-1 shadow-xl"
-        >
-          {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              role="menuitem"
-              disabled={!!item.disabledReason}
-              onClick={() => {
-                setOpen(false)
-                item.onSelect()
-              }}
-              className={`block w-full rounded-md px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 enabled:hover:bg-bg ${
-                item.destructive ? 'text-reject' : 'text-text'
-              }`}
-            >
-              <span className="block text-sm">{item.label}</span>
-              {(item.disabledReason ?? item.description) && (
-                <span className="block text-xs text-muted mt-0.5">
-                  {item.disabledReason ?? item.description}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
 
 export function UserManagementPage({ embedded = false }: { embedded?: boolean }) {
   const queryClient = useQueryClient()
@@ -185,13 +126,13 @@ export function UserManagementPage({ embedded = false }: { embedded?: boolean })
   for (const u of usersQuery.data ?? []) grouped.get(groupOf(u))?.push(u)
   for (const list of grouped.values()) list.sort(compareUsers)
 
-  function menuItems(user: AdminUser): MenuItem[] {
+  function menuItems(user: AdminUser): ActionMenuItem[] {
     const isSelf = currentUser?.id === user.id
     const isLastAdmin = user.isAdmin && adminCount <= 1
     const busy = toggleAdmin.isPending || toggleAutoApproveRequests.isPending
-    const items: MenuItem[] = [
+    const items: ActionMenuItem[] = [
       {
-        label: user.isAdmin ? 'Remove admin' : 'Make admin',
+        label: user.isAdmin ? 'Remove Admin' : 'Make Admin',
         description: user.isAdmin ? undefined : 'Full access to settings and other users.',
         onSelect: () => toggleAdmin.mutate({ id: user.id, isAdmin: !user.isAdmin }),
         disabledReason: !user.isAdmin
@@ -211,7 +152,7 @@ export function UserManagementPage({ embedded = false }: { embedded?: boolean })
     ]
     if (!user.isAdmin) {
       items.push({
-        label: user.autoApproveRequests ? 'Stop trusting requests' : 'Trust requests',
+        label: user.autoApproveRequests ? 'Turn Off Auto-Approve' : 'Auto-Approve Requests',
         description: user.autoApproveRequests
           ? 'Their requests will wait for your approval again.'
           : 'Their requests go straight to Lidarr without waiting for approval.',
@@ -224,7 +165,7 @@ export function UserManagementPage({ embedded = false }: { embedded?: boolean })
       })
     }
     items.push({
-      label: 'Remove user',
+      label: 'Remove User',
       description: "They'll come back automatically if they still have Plex access.",
       onSelect: () => setConfirmDeleteUser({ id: user.id, username: user.username }),
       destructive: true,
@@ -310,7 +251,7 @@ export function UserManagementPage({ embedded = false }: { embedded?: boolean })
                           className={`${pill} bg-approve/15 text-approve`}
                           title="Requests go straight to Lidarr without approval"
                         >
-                          Trusted
+                          Auto-Approve
                         </span>
                       )}
                     </div>
@@ -319,7 +260,7 @@ export function UserManagementPage({ embedded = false }: { embedded?: boolean })
                       {user.email && <span className="hidden sm:inline"> · {user.email}</span>}
                     </p>
                   </div>
-                  <ActionsMenu username={user.username} items={menuItems(user)} />
+                  <ActionMenu label={`Actions for ${user.username}`} items={menuItems(user)} />
                 </li>
               ))}
             </ul>
@@ -329,7 +270,7 @@ export function UserManagementPage({ embedded = false }: { embedded?: boolean })
 
       {confirmDeleteUser && (
         <ConfirmDialog
-          title="Remove user"
+          title="Remove User"
           message={`Remove "${confirmDeleteUser.username}"? They'll be added back automatically the next time they sign in or the sync runs, as long as they still have Plex access.`}
           confirmLabel="Remove"
           onConfirm={() => {

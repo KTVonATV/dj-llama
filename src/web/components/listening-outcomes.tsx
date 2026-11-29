@@ -49,12 +49,12 @@ export function ListeningOutcomes({
         <dl className="flex gap-4 text-xs">
           <Stat label="Keepers" value={summary.keepers} />
           <Stat label="Tried" value={summary.tried} />
-          <Stat label="Never played" value={summary.unplayed} />
+          <Stat label="Never Played" value={summary.unplayed} />
           {summary.pending > 0 && <Stat label="Watching" value={summary.pending} />}
         </dl>
       </div>
-      {keepers.length > 0 && <OutcomeRow title="Your keepers" items={keepers} showPlays />}
-      {unplayed.length > 0 && <OutcomeRow title="Never played" items={unplayed} />}
+      {keepers.length > 0 && <OutcomeRow title="Your Keepers" items={keepers} showPlays />}
+      {unplayed.length > 0 && <OutcomeRow title="Never Played" items={unplayed} />}
     </div>
   )
 }

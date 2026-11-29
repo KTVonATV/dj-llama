@@ -22,7 +22,7 @@ export function MaintenanceSection() {
 
   return (
     <AdminRow
-      title="Retry missing artist images"
+      title="Retry Missing Artist Images"
       description={
         cleared === null
           ? "Artists whose photo couldn't be found are retried after a week. Retry them now instead."

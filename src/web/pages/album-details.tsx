@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Disc3 } from 'lucide-react'
+import { Disc3, Plus } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { errMsg } from '@/core/validation'
 import { queryKeys } from '@/web/lib/query-keys'
+import { BackLink } from '../components/back-link'
 import { Button } from '../components/ui/button'
 import { createRequest, getRequestAlbumDetail } from '../lib/api'
 
@@ -57,13 +58,7 @@ export function AlbumDetailsPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
-      <Link
-        to="/requests"
-        className="text-sm text-muted hover:text-text inline-flex items-center gap-1"
-      >
-        <ArrowLeft size={14} />
-        Back to search
-      </Link>
+      <BackLink fallback="/requests" />
 
       {albumQuery.isLoading && (
         <div className="bg-surface border border-border rounded-lg p-4 h-32 animate-pulse" />
@@ -102,8 +97,8 @@ export function AlbumDetailsPage() {
               <p className="text-xs text-muted mt-1">{album.releaseDate.slice(0, 4)}</p>
             )}
             {album.alreadyOwned ? (
-              <span className="mt-3 inline-block text-xs text-approve px-2 py-1">
-                Already in your library
+              <span className="mt-3 inline-block text-xs px-2 py-0.5 rounded-full bg-approve/15 text-approve">
+                In Library
               </span>
             ) : (
               <Button
@@ -111,7 +106,9 @@ export function AlbumDetailsPage() {
                 className="mt-3"
                 onClick={requestThisAlbum}
                 disabled={submit.isPending || !album.artistMbid}
+                title="Request this album from Lidarr"
               >
+                <Plus size={14} aria-hidden="true" />
                 Request
               </Button>
             )}

@@ -464,7 +464,7 @@ describe('DiscoverPage', () => {
     renderWithQuery(<DiscoverPage />)
 
     expect(
-      await screen.findByRole('button', { name: 'Show feedback insights' }),
+      await screen.findByRole('button', { name: 'Show Feedback Insights' }),
     ).toBeInTheDocument()
   })
 
@@ -488,6 +488,6 @@ describe('DiscoverPage', () => {
     if (!allButton) throw new Error('expected at least one "All" button')
     fireEvent.click(allButton)
 
-    expect(await screen.findByText('Run a scan')).toBeInTheDocument()
+    expect(await screen.findByText('Run Scan')).toBeInTheDocument()
   })
 })

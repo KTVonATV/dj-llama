@@ -74,7 +74,7 @@ export function AlbumApprove({
             }}
             className="w-full text-left px-3 py-2 transition-colors hover:bg-bg/50"
           >
-            <div className="text-sm text-text font-medium">Approve whole discography</div>
+            <div className="text-sm text-text font-medium">Approve Whole Discography</div>
             <div className="text-xs text-muted mt-0.5">
               Add the whole artist and monitor every album, not just this one
             </div>

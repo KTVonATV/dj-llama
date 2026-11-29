@@ -74,7 +74,7 @@ export function BackupSection() {
   return (
     <div className="divide-y divide-border">
       <AdminRow
-        title="Download a backup"
+        title="Download a Backup"
         description="Settings, users, recommendations and playlists, all in one file."
         action={
           <Button size="sm" onClick={handleDownload} disabled={downloading}>
@@ -83,7 +83,7 @@ export function BackupSection() {
         }
       />
       <AdminRow
-        title="Restore from a backup"
+        title="Restore From a Backup"
         description="Replaces everything here with the contents of a backup file."
         action={
           <>

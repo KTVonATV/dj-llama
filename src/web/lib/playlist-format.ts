@@ -31,6 +31,10 @@ export const STRATEGY_BADGES: Record<string, { label: string; className: string 
   },
   mood_mix: { label: 'Mood Mix', className: 'bg-purple-500/15 text-purple-400' },
   rediscover: { label: 'Rediscover', className: 'bg-amber-500/15 text-amber-400' },
+  daily_mix: { label: 'Daily Mix', className: 'bg-accent/15 text-accent' },
+  ai_prompt: { label: 'Custom', className: 'bg-pink-500/15 text-pink-400' },
+  import: { label: 'Imported', className: 'bg-sky-500/15 text-sky-400' },
+  seasonal: { label: 'Seasonal', className: 'bg-orange-500/15 text-orange-400' },
 }
 
 export function strategyBadge(strategy: string): { label: string; className: string } {
@@ -39,7 +43,7 @@ export function strategyBadge(strategy: string): { label: string; className: str
 
 export const STATUS_BADGES: Record<string, { label: string; className: string }> = {
   pending_review: {
-    label: 'Pending review',
+    label: 'Pending Review',
     className: 'bg-amber-500/15 text-amber-400',
   },
   expired: { label: 'Expired', className: 'bg-muted/20 text-muted' },

@@ -13,9 +13,10 @@ import {
   previewPlaylistFilterCountApi,
 } from '../lib/api'
 import { clearPlaylistGenerating, markPlaylistGenerating } from '../lib/generating-playlists'
-import { CollapsibleCard } from './collapsible-card'
 import { CronPicker } from './cron-picker'
 import { Toggle } from './toggle'
+import { Button } from './ui/button'
+import { Modal } from './ui/modal'
 
 const CURRENT_DECADE = Math.floor(new Date().getFullYear() / 10) * 10
 const DECADE_OPTIONS: number[] = []
@@ -33,56 +34,56 @@ type QuizOption = { value: string; labelKey: string; fragment: string }
 const ENERGY_OPTIONS: QuizOption[] = [
   {
     value: 'chill',
-    labelKey: 'Chill & mellow',
+    labelKey: 'Chill & Mellow',
     fragment: 'low-energy, mellow, laid-back tracks',
   },
-  { value: 'upbeat', labelKey: 'Upbeat & energetic', fragment: 'upbeat, energetic tracks' },
+  { value: 'upbeat', labelKey: 'Upbeat & Energetic', fragment: 'upbeat, energetic tracks' },
   {
     value: 'intense',
-    labelKey: 'High energy / intense',
+    labelKey: 'High Energy / Intense',
     fragment: 'high-energy, intense tracks',
   },
 ]
 const FAMILIARITY_OPTIONS: QuizOption[] = [
   {
     value: 'familiar',
-    labelKey: 'Mostly music I already love',
+    labelKey: 'Mostly Music I Already Love',
     fragment: 'staying close to music the listener already loves',
   },
   {
     value: 'mixed',
-    labelKey: 'A good mix of familiar and new',
+    labelKey: 'A Mix of Familiar and New',
     fragment: 'a mix of familiar favorites and newer discoveries',
   },
   {
     value: 'adventurous',
-    labelKey: "Push toward my library's edges",
+    labelKey: "Push Toward My Library's Edges",
     fragment: "pushing toward lesser-played, more adventurous picks in the listener's library",
   },
 ]
 const VOCAL_OPTIONS: QuizOption[] = [
-  { value: 'vocals', labelKey: 'Vocals only', fragment: 'vocal tracks only' },
+  { value: 'vocals', labelKey: 'Vocals Only', fragment: 'vocal tracks only' },
   {
     value: 'either',
-    labelKey: 'Instrumental is fine too',
+    labelKey: 'Instrumental Is Fine Too',
     fragment: 'instrumental tracks are welcome too',
   },
 ]
 const VIBE_OPTIONS: QuizOption[] = [
-  { value: 'focus', labelKey: 'Focus / study', fragment: 'good for focus or studying' },
+  { value: 'focus', labelKey: 'Focus / Study', fragment: 'good for focus or studying' },
   {
     value: 'party',
-    labelKey: 'Party / social',
+    labelKey: 'Party / Social',
     fragment: 'good for a party or social setting',
   },
   {
     value: 'emotional',
-    labelKey: 'Emotional / introspective',
+    labelKey: 'Emotional / Introspective',
     fragment: 'an emotional, introspective mood',
   },
   {
     value: 'background',
-    labelKey: 'Background / ambient',
+    labelKey: 'Background / Ambient',
     fragment: 'unobtrusive background/ambient listening',
   },
 ]
@@ -150,10 +151,19 @@ function buildQuizPrompt(answers: {
 // guided way to describe what you want beyond free text. This is the one
 // dedicated entry point for it; the generic header button now covers the
 // four simple/direct strategies only.
-export function MediasageSection({ onCreated }: { onCreated: () => void }) {
-  const queryClient = useQueryClient()
+export function useAiConfigured(): boolean {
   const { data: settings } = useQuery({ queryKey: ['settings'], queryFn: getSettings })
-  const aiConfigured = Boolean(settings?.aiProvider && settings?.aiModel)
+  return Boolean(settings?.aiProvider && settings?.aiModel)
+}
+
+export function DescribeVibeDialog({
+  onCreated,
+  onClose,
+}: {
+  onCreated: () => void
+  onClose: () => void
+}) {
+  const queryClient = useQueryClient()
 
   const [prompt, setPrompt] = useState('')
   const [energy, setEnergy] = useState<string | null>(null)
@@ -270,6 +280,7 @@ export function MediasageSection({ onCreated }: { onCreated: () => void }) {
       setVibe(null)
       setPreviewResult(null)
       onCreated()
+      onClose()
     } catch (err) {
       toast.error(errMsg(err))
     } finally {
@@ -277,19 +288,48 @@ export function MediasageSection({ onCreated }: { onCreated: () => void }) {
     }
   }
 
-  if (!aiConfigured) return null
+  const hasPreview = !!previewResult && previewResult.tracks.length > 0
 
   return (
-    <CollapsibleCard
-      defaultCollapsed
-      title="Discover Mix"
-      subtitle="Describe a vibe, answer a few quick questions, or both -- AI picks albums from your own library and approved recommendations, scoped by genre/decade filters before it ever sees the full catalog."
+    <Modal
+      title="Describe a Vibe"
+      onClose={onClose}
+      size="lg"
+      footer={
+        <>
+          {hasPreview && (
+            <Button variant="outline" size="sm" onClick={handlePreview} disabled={previewing}>
+              {previewing ? 'Previewing...' : 'Preview Again'}
+            </Button>
+          )}
+          {/* One primary button that moves you along: Preview first (so you
+              see the tracks before anything is saved), then Create. Changing
+              any input drops the preview and it reads Preview again. */}
+          <Button
+            size="sm"
+            onClick={hasPreview ? handleCreate : handlePreview}
+            disabled={!effectivePrompt || previewing || submitting}
+          >
+            {submitting
+              ? 'Creating...'
+              : previewing
+                ? 'Previewing...'
+                : hasPreview
+                  ? 'Create Playlist'
+                  : 'Preview Tracks'}
+          </Button>
+        </>
+      }
     >
+      <p className="text-xs text-muted">
+        Answer a few questions, describe it in your own words, or both. DJ Llama picks from your
+        library and approved recommendations.
+      </p>
       <div className="space-y-2.5 border border-border rounded p-2.5">
-        <p className="text-xs font-semibold text-text">Guide me (optional)</p>
+        <p className="text-xs font-semibold text-text">Guide Me (Optional)</p>
         <QuizRow labelKey={'Energy'} options={ENERGY_OPTIONS} value={energy} onChange={setEnergy} />
         <QuizRow
-          labelKey={'Familiar vs. new'}
+          labelKey={'Familiar vs. New'}
           options={FAMILIARITY_OPTIONS}
           value={familiarity}
           onChange={setFamiliarity}
@@ -300,7 +340,7 @@ export function MediasageSection({ onCreated }: { onCreated: () => void }) {
 
       <div>
         <label htmlFor="mediasage-prompt" className="block text-xs font-medium text-muted mb-1">
-          Anything else? (optional)
+          Anything Else? (Optional)
         </label>
         <textarea
           id="mediasage-prompt"
@@ -319,7 +359,7 @@ export function MediasageSection({ onCreated }: { onCreated: () => void }) {
       <div className="space-y-2 border border-border rounded p-2.5">
         {genreOptions && genreOptions.length > 0 && (
           <div>
-            <p className="text-xs font-medium text-muted mb-1.5">Filter by genre</p>
+            <p className="text-xs font-medium text-muted mb-1.5">Filter by Genre</p>
             <div className="flex flex-wrap gap-1.5">
               {genreOptions.map((g) => {
                 const active = genreFilters.includes(g.name)
@@ -343,7 +383,7 @@ export function MediasageSection({ onCreated }: { onCreated: () => void }) {
         )}
 
         <div>
-          <p className="text-xs font-medium text-muted mb-1.5">Any decade</p>
+          <p className="text-xs font-medium text-muted mb-1.5">Decades</p>
           <div className="flex flex-wrap gap-1.5">
             {DECADE_OPTIONS.map((d) => {
               const active = decadeFilters.includes(d)
@@ -376,7 +416,7 @@ export function MediasageSection({ onCreated }: { onCreated: () => void }) {
               }}
               className="rounded border-border"
             />
-            Exclude live versions
+            Exclude Live Versions
           </label>
 
           <label className="flex items-center gap-1.5 text-xs text-text">
@@ -389,7 +429,7 @@ export function MediasageSection({ onCreated }: { onCreated: () => void }) {
               }}
               className="rounded border-border"
             />
-            Blend in my recent Plex listening history
+            Blend In My Recent Plex Listening
           </label>
         </div>
 
@@ -404,7 +444,7 @@ export function MediasageSection({ onCreated }: { onCreated: () => void }) {
 
       <div className="flex flex-wrap items-center gap-3">
         <label htmlFor="mediasage-size" className="text-xs font-medium text-muted">
-          Track count
+          Track Count
         </label>
         <input
           id="mediasage-size"
@@ -412,17 +452,12 @@ export function MediasageSection({ onCreated }: { onCreated: () => void }) {
           min={1}
           max={200}
           value={size}
-          onChange={(e) => setSize(Number(e.target.value))}
+          onChange={(e) => {
+            setSize(Number(e.target.value))
+            setPreviewResult(null)
+          }}
           className="w-20 px-2 py-1 text-xs bg-bg border border-border rounded text-text focus:border-accent focus:outline-none"
         />
-        <button
-          type="button"
-          onClick={handlePreview}
-          disabled={!effectivePrompt || previewing}
-          className="px-3 py-1.5 text-sm border border-border rounded text-text hover:bg-bg disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {previewing ? 'Previewing...' : 'Preview'}
-        </button>
       </div>
 
       {previewError && <p className="text-xs text-reject">{previewError}</p>}
@@ -446,26 +481,11 @@ export function MediasageSection({ onCreated }: { onCreated: () => void }) {
 
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-sm font-medium text-text">Refresh automatically</span>
-          <Toggle
-            checked={useSchedule}
-            onChange={setUseSchedule}
-            label="Schedule automatic generation"
-          />
+          <span className="text-sm font-medium text-text">Refresh Automatically</span>
+          <Toggle checked={useSchedule} onChange={setUseSchedule} label="Refresh Automatically" />
         </div>
         {useSchedule && <CronPicker value={schedule} onChange={setSchedule} />}
       </div>
-
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={handleCreate}
-          disabled={!previewResult || submitting}
-          className="px-4 py-2 text-sm bg-accent text-accent-fg rounded font-medium hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          {submitting ? 'Saving...' : 'Create & Generate'}
-        </button>
-      </div>
-    </CollapsibleCard>
+    </Modal>
   )
 }

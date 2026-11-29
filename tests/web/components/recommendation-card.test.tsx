@@ -276,7 +276,7 @@ describe('RecommendationCard', () => {
       />,
     )
     expect(screen.getByText('Rejected')).toBeInTheDocument()
-    expect(screen.getByText('Restore')).toBeInTheDocument()
+    expect(screen.getByText('Restore to Pending')).toBeInTheDocument()
     expect(screen.queryByText('Approve')).not.toBeInTheDocument()
   })
 

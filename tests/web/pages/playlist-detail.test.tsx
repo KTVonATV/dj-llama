@@ -10,6 +10,7 @@ vi.mock('@/web/lib/api', () => ({
   getPlaylist: vi.fn(),
   getPlaylistMissingTracks: vi.fn(),
   exportPlaylistApi: vi.fn(),
+  updatePlaylistApi: vi.fn(),
 }))
 
 vi.mock('@/web/components/hint', () => ({
@@ -18,7 +19,12 @@ vi.mock('@/web/components/hint', () => ({
 
 vi.mock('@/web/components/playlist-row-actions', () => ({
   GenerateButton: () => <button type="button">Generate</button>,
-  SweepLiveTracksButton: () => null,
+  PushToPlexButton: () => <button type="button">Push to Plex</button>,
+  usePlaylistMenu: () => ({ items: [], dialogs: null }),
+}))
+
+vi.mock('@/web/components/missing-tracks-list', () => ({
+  MissingTracksList: () => null,
 }))
 
 import { getPlaylist, getPlaylistMissingTracks } from '@/web/lib/api'
@@ -93,7 +99,7 @@ describe('PlaylistDetailPage', () => {
     renderPage()
 
     expect(await screen.findByText('2 total · 1 missing')).toBeTruthy()
-    expect(screen.getByText('In library')).toBeTruthy()
+    expect(screen.getByText('In Library')).toBeTruthy()
     expect(screen.getByText('Missing')).toBeTruthy()
     expect(
       screen.getByText('Ray Parker Jr. · Requesting Ghostbusters (Original Soundtrack)'),

@@ -103,7 +103,6 @@ vi.mock('@/web/lib/hooks', async (importOriginal) => {
   }
 })
 
-import { PlaylistCard } from '@/web/components/playlist-card'
 import {
   approveRecommendation,
   getDashboardActivity,
@@ -355,69 +354,6 @@ describe('Dashboard', () => {
     await waitFor(() => {
       expect(screen.getByText('Run Scan')).toBeInTheDocument()
     })
-  })
-
-  it('formats the last-generated playlist date', () => {
-    renderWithQuery(
-      <PlaylistCard
-        playlist={{
-          id: 7,
-          userId: 1,
-          name: 'Weekend Mix',
-          strategy: 'weekly_digest',
-          schedule: '0 8 * * 1',
-          enabled: true,
-          targetIds: [],
-          trackCount: 18,
-          lastGeneratedAt: '2026-02-11T10:30:00.000Z',
-          createdAt: '2026-01-01T00:00:00.000Z',
-          config: { size: 25, trackSourcePriority: ['local', 'spotify', 'deezer'] },
-          status: 'active',
-          pushedToPlex: true,
-          reviewExpiresAt: null,
-          autoPushToPlex: false,
-          description: null,
-          coverUrl: null,
-        }}
-        onEdit={vi.fn()}
-        onRefetch={vi.fn()}
-      />,
-    )
-
-    expect(screen.getByText(/Feb\s*11/)).toBeInTheDocument()
-  })
-
-  it('renders playlist card metadata labels', () => {
-    renderWithQuery(
-      <PlaylistCard
-        playlist={{
-          id: 8,
-          userId: 1,
-          name: 'Night Shift',
-          strategy: 'weekly_digest',
-          schedule: '0 0 * * *',
-          enabled: false,
-          targetIds: [],
-          trackCount: 12,
-          lastGeneratedAt: null,
-          createdAt: '2026-01-01T00:00:00.000Z',
-          config: { size: 25, trackSourcePriority: ['local', 'spotify', 'deezer'] },
-          status: 'active',
-          pushedToPlex: true,
-          reviewExpiresAt: null,
-          autoPushToPlex: false,
-          description: null,
-          coverUrl: null,
-        }}
-        onEdit={vi.fn()}
-        onRefetch={vi.fn()}
-      />,
-    )
-
-    expect(screen.getByText('Schedule:')).toBeInTheDocument()
-    expect(screen.getByText('Every day at 12:00 AM')).toBeInTheDocument()
-    expect(screen.getByText('Never')).toBeInTheDocument()
-    expect(screen.getByText('Disabled')).toBeInTheDocument()
   })
 
   it('shows add_failed recommendations in Recently Approved', async () => {

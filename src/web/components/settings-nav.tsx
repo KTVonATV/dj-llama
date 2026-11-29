@@ -190,9 +190,11 @@ function SectionSheet<T extends string>({
 
   return createPortal(
     <div className="fixed inset-0 z-50 md:hidden" role="presentation">
+      {/* Backdrop tap-to-close only; the labeled Close button is the one
+          control assistive tech sees. */}
       <button
         type="button"
-        aria-label="Close sections"
+        aria-hidden="true"
         tabIndex={-1}
         onClick={onClose}
         className={`absolute inset-0 bg-black/60 backdrop-blur-[2px] transition-opacity duration-200 motion-reduce:transition-none ${

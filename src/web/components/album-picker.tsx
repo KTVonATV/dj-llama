@@ -96,7 +96,7 @@ export function AlbumPicker({
           <div className="flex items-center gap-3">
             <ArtistThumb name={artistName} imageUrl={artistImageUrl} size={10} />
             <div>
-              <h2 className="text-sm font-semibold text-text">Select albums</h2>
+              <h2 className="text-sm font-semibold text-text">Select Albums</h2>
               <p className="text-xs text-muted mt-0.5">{artistName}</p>
             </div>
           </div>

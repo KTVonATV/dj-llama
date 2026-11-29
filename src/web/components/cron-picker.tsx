@@ -143,7 +143,7 @@ export function CronPicker({ value, onChange }: CronPickerProps) {
       {draft.kind === 'weekly' && (
         <fieldset>
           <div className="flex items-baseline justify-between gap-2 mb-1.5">
-            <legend className="text-xs font-medium text-muted">On these days</legend>
+            <legend className="text-xs font-medium text-muted">On These Days</legend>
             <div className="flex gap-3">
               {DAY_SHORTCUTS.map((s) => (
                 <button
@@ -183,7 +183,7 @@ export function CronPicker({ value, onChange }: CronPickerProps) {
 
       {draft.kind === 'monthly' && (
         <fieldset>
-          <legend className="text-xs font-medium text-muted mb-1.5">On these dates</legend>
+          <legend className="text-xs font-medium text-muted mb-1.5">On These Dates</legend>
           <div className="grid grid-cols-7 gap-1 sm:max-w-sm">
             {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => {
               const active = draft.monthDays.includes(day)

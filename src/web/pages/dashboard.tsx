@@ -15,6 +15,7 @@ import { PipelineProgress } from '../components/pipeline-progress'
 import { RecentlyApproved } from '../components/recently-approved'
 import { canApproveArtistToTarget } from '../components/target-utils'
 import { type Recommendation, TodaysPick } from '../components/todays-pick'
+import { Segmented } from '../components/ui/segmented'
 import { Skeleton } from '../components/ui/skeleton'
 import { Spinner } from '../components/ui/spinner'
 import { useCollapsedSections } from '../hooks/use-collapsed-sections'
@@ -108,12 +109,12 @@ const LISTENING_TOP_RANGES: readonly ListeningTopRange[] = [
 
 function rangeLabel(r: ListeningTopRange): string {
   return r === 'this_week'
-    ? 'This week'
+    ? 'This Week'
     : r === 'this_month'
-      ? 'This month'
+      ? 'This Month'
       : r === 'this_year'
-        ? 'This year'
-        : 'All time'
+        ? 'This Year'
+        : 'All Time'
 }
 
 // Shared by both lists below: distinguishes "still loading" (no data
@@ -237,7 +238,7 @@ function RecentlyPlayedList({
                   <p className="text-xs text-muted truncate">{entry.track}</p>
                 </div>
                 {entry.nowPlaying ? (
-                  <span className="text-xs text-accent shrink-0">Now playing</span>
+                  <span className="text-xs text-accent shrink-0">Now Playing</span>
                 ) : entry.playedAt ? (
                   <span className="text-xs text-muted shrink-0">
                     {formatRelativeTime(entry.playedAt)}
@@ -264,18 +265,13 @@ function ListeningRangePicker({
   onRangeChange: (r: ListeningTopRange) => void
 }) {
   return (
-    <div className="flex gap-1 flex-wrap justify-end">
-      {LISTENING_TOP_RANGES.map((r) => (
-        <button
-          key={r}
-          type="button"
-          onClick={() => onRangeChange(r)}
-          className={`text-xs px-2 py-0.5 rounded ${range === r ? 'bg-accent text-accent-fg' : 'text-muted hover:text-text'}`}
-        >
-          {rangeLabel(r)}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label="Time range"
+      size="sm"
+      options={LISTENING_TOP_RANGES.map((r) => ({ value: r, label: rangeLabel(r) }))}
+      value={range}
+      onChange={onRangeChange}
+    />
   )
 }
 
@@ -793,8 +789,8 @@ export function Dashboard() {
         id="dashboard-recently-approved"
         title="Recently Approved"
         headerExtra={
-          <Link to="/discover" className="text-xs text-accent underline">
-            View all
+          <Link to="/discover?filter=approved" className="text-xs text-accent hover:underline">
+            View All
           </Link>
         }
       >
@@ -831,9 +827,6 @@ export function Dashboard() {
                 setRecentPage(0)
               }}
             />
-            <Hint id="dashboard-listening-tip" type="inline">
-              Your listening data comes from Plex.
-            </Hint>
           </div>
         }
       >
@@ -857,8 +850,7 @@ export function Dashboard() {
           title="Your Taste"
           headerExtra={
             <Hint id="dashboard-taste-tip" type="inline">
-              Built from liked tracks, recent Plex plays, and recently added albums -- weighted
-              toward what's fresh, so it shifts as your listening does. Recomputed about once a day.
+              Built from your likes, recent Plex plays and new albums. Updated daily.
             </Hint>
           }
         >

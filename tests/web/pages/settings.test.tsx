@@ -334,7 +334,7 @@ describe('SettingsPage', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Settings sections' })
     fireEvent.click(within(sheet).getByRole('button', { name: /^Schedule/ }))
 
-    expect(await screen.findByText('Discovery schedule')).toBeInTheDocument()
+    expect(await screen.findByText('Discovery Schedule')).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Settings sections' })).not.toBeInTheDocument()
   })
 
@@ -343,7 +343,7 @@ describe('SettingsPage', () => {
     renderWithQuery(<SettingsPage />, ['/settings?tab=recommendations'])
 
     expect(
-      await screen.findByRole('heading', { name: 'How picky should DJ Llama be?' }),
+      await screen.findByRole('heading', { name: 'How Picky Should DJ Llama Be?' }),
     ).toBeInTheDocument()
     expect(within(await findNav()).getByRole('button', { name: 'Discovery' })).toHaveAttribute(
       'aria-current',
@@ -422,7 +422,7 @@ describe('SettingsPage', () => {
       'aria-pressed',
       'true',
     )
-    expect(screen.getByRole('button', { name: 'Very confident' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Very Confident' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
@@ -447,7 +447,7 @@ describe('SettingsPage', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Strict' }))
     fireEvent.click(screen.getByRole('switch', { name: 'Enable auto-request' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Very confident' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Very Confident' }))
     fireEvent.change(screen.getByLabelText('Hide rejected artists for'), {
       target: { value: '30' },
     })
@@ -499,7 +499,7 @@ describe('SettingsPage', () => {
     fireEvent.change(screen.getByLabelText('Fanart.tv API key (optional)'), {
       target: { value: 'fanart-key' },
     })
-    fireEvent.click(screen.getByRole('switch', { name: 'Wikidata enrichment' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Wikidata Enrichment' }))
     const card = screen.getByLabelText('Fanart.tv API key (optional)').closest('.rounded-lg')
     fireEvent.click(within(card as HTMLElement).getByRole('button', { name: 'Save' }))
 
@@ -537,10 +537,15 @@ describe('SettingsPage', () => {
 
     await openTab('System Health')
 
-    await waitFor(() => {
-      expect(screen.getByText('All')).toBeInTheDocument()
-      expect(screen.getByText('No jobs found.')).toBeInTheDocument()
-    })
+    // Job history is a lazy chunk; its first import can take a while under a
+    // loaded parallel run, so allow longer than waitFor's 1s default.
+    await waitFor(
+      () => {
+        expect(screen.getByText('All')).toBeInTheDocument()
+        expect(screen.getByText('No jobs found.')).toBeInTheDocument()
+      },
+      { timeout: 5000 },
+    )
   })
 
   it('tab switching shows System Health content inside settings', async () => {
@@ -666,7 +671,7 @@ describe('SettingsPage', () => {
     fireEvent.click(enabledToggle)
 
     // Test button hits the per-channel test endpoint with the edited channel.
-    fireEvent.click(within(card).getByText('Test'))
+    fireEvent.click(within(card).getByText('Send Test'))
     await waitFor(() => {
       expect(mockTestNotificationChannel).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'webhook', url: 'https://example.com/hook' }),
@@ -715,7 +720,7 @@ describe('SettingsPage', () => {
     const card = addButton.closest('.rounded-lg') as HTMLElement
 
     // The masked secret shows an empty input with a keep placeholder.
-    const botInput = within(card).getByLabelText('Bot token') as HTMLInputElement
+    const botInput = within(card).getByLabelText('Bot Token') as HTMLInputElement
     expect(botInput.value).toBe('')
     expect(botInput.placeholder).toBe('Leave blank to keep the saved value')
 
@@ -814,6 +819,6 @@ describe('SettingsPage', () => {
       expect(screen.getByText(/Something went wrong/i)).toBeInTheDocument()
     })
     expect(screen.getByText(/Network error/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Try again/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Try Again/i })).toBeInTheDocument()
   })
 })

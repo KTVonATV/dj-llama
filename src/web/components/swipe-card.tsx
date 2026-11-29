@@ -1,3 +1,4 @@
+import { Check, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useSwipe } from '../hooks/use-swipe'
 import { cn } from '../lib/utils'
@@ -10,43 +11,12 @@ type SwipeCardProps = {
   children: ReactNode
 }
 
-// Icons (inline SVG to avoid adding a dep)
-
 function CheckIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={3}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={cn('w-8 h-8', className)}
-      aria-hidden="true"
-    >
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
-  )
+  return <Check strokeWidth={3} className={cn('w-8 h-8', className)} aria-hidden="true" />
 }
 
 function XIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={3}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={cn('w-8 h-8', className)}
-      aria-hidden="true"
-    >
-      <line x1="18" y1="6" x2="6" y2="18" />
-      <line x1="6" y1="6" x2="18" y2="18" />
-    </svg>
-  )
+  return <X strokeWidth={3} className={cn('w-8 h-8', className)} aria-hidden="true" />
 }
 
 /**

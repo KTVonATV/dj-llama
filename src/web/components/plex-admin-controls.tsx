@@ -341,7 +341,7 @@ export function PlexAdminControls() {
   return (
     <div className="space-y-4 border-t border-border pt-3">
       <div>
-        <h4 className="text-xs font-semibold text-text uppercase tracking-wide">Music library</h4>
+        <h4 className="text-xs font-semibold text-text uppercase tracking-wide">Music Library</h4>
         <p className="text-xs text-muted mt-1">
           Which Plex library section(s) count as Music. Anyone shared on at least one of these gets
           access to DJ Llama.
@@ -351,7 +351,7 @@ export function PlexAdminControls() {
         </div>
       </div>
       <div>
-        <h4 className="text-xs font-semibold text-text uppercase tracking-wide">Plex server</h4>
+        <h4 className="text-xs font-semibold text-text uppercase tracking-wide">Plex Server</h4>
         <p className="text-xs text-muted mt-1">
           Which Plex server the whole app connects to. Changing this affects every user, not just
           you.

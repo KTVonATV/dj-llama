@@ -5,8 +5,10 @@ import {
   Filter as FilterIcon,
   Headphones,
   MoreHorizontal,
+  Radar,
   RefreshCw,
   Trash2,
+  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -17,13 +19,14 @@ import { AlbumApprove } from '../components/album-approve'
 import { AlbumPicker } from '../components/album-picker'
 import { CardStack } from '../components/card-stack'
 import { ConfirmDialog } from '../components/confirm-dialog'
-import { Hint } from '../components/hint'
 import { MonitoringOptions, type MonitorOption } from '../components/monitoring-options'
 import { MoodPromptBar } from '../components/mood-prompt-bar'
 import { type Recommendation, RecommendationCard } from '../components/recommendation-card'
 import { RejectionPicker } from '../components/rejection-picker'
 import { SwipeCard } from '../components/swipe-card'
 import { canApproveArtistToTarget } from '../components/target-utils'
+import { Button } from '../components/ui/button'
+import { Segmented } from '../components/ui/segmented'
 import { Skeleton } from '../components/ui/skeleton'
 import { useClickOutside } from '../hooks/use-click-outside'
 import { useKeyboardShortcuts } from '../hooks/use-keyboard-shortcuts'
@@ -53,6 +56,17 @@ type ViewMode = 'grid' | 'list' | 'stack'
 type Decade = '60s' | '70s' | '80s' | '90s' | '00s' | '10s' | '20s+'
 
 const DECADES: Decade[] = ['60s', '70s', '80s', '90s', '00s', '10s', '20s+']
+
+// Spelled out to match Describe a Vibe's decade chips ("1990s", not "90s").
+const DECADE_LABELS: Record<Decade, string> = {
+  '60s': '1960s',
+  '70s': '1970s',
+  '80s': '1980s',
+  '90s': '1990s',
+  '00s': '2000s',
+  '10s': '2010s',
+  '20s+': '2020s+',
+}
 
 const VIEW_MODE_KEY = 'djllama:discover-view'
 
@@ -138,13 +152,10 @@ function EmptyState({ filter }: { filter: FilterTab }) {
           Nothing spinning yet. Run your first scan to get started.
         </p>
         <div className="flex items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={scan.start}
-            className="px-3 py-1.5 text-sm bg-accent text-accent-fg rounded-md hover:opacity-90 transition-opacity"
-          >
-            Run a scan
-          </button>
+          <Button onClick={scan.start}>
+            <Radar size={16} aria-hidden="true" />
+            Run Scan
+          </Button>
         </div>
       </div>
     )
@@ -293,7 +304,7 @@ function FeedbackInsights() {
         onClick={() => setOpen(!open)}
         className="text-xs text-muted hover:text-text transition-colors"
       >
-        {open ? 'Hide feedback insights' : 'Show feedback insights'}
+        {open ? 'Hide Feedback Insights' : 'Show Feedback Insights'}
       </button>
       {open && genreRates.length > 0 && (
         <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
@@ -374,7 +385,7 @@ function DecadeFilterButton({
                     : 'bg-bg border border-border text-muted hover:text-text'
                 }`}
               >
-                {decade}
+                {DECADE_LABELS[decade]}
               </button>
             ))}
           </div>
@@ -542,13 +553,17 @@ function MoreMenu({
 }
 
 export function DiscoverPage() {
-  const scan = useStartScan()
   const queryClient = useQueryClient()
   const preview = usePreviewContext()
   const popularAvailable = usePopularAlbumsAvailability()
   const { data: authStatus } = useQuery({ queryKey: ['auth-status'], queryFn: getAuthStatus })
   const isAdmin = authStatus?.isAdmin ?? false
-  const [filter, setFilter] = useState<FilterTab>('pending')
+  // ?filter=approved etc. (the Dashboard's "View All" links here).
+  const [filter, setFilter] = useState<FilterTab>(() => {
+    const requested = new URLSearchParams(window.location.search).get('filter')
+    const tabs: FilterTab[] = ['all', 'pending', 'approved', 'rejected']
+    return tabs.find((t) => t === requested) ?? 'pending'
+  })
   const [viewMode, setViewMode] = useState<ViewMode>(getStoredViewMode)
   const [expandedId, setExpandedId] = useState<number | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
@@ -645,6 +660,10 @@ export function DiscoverPage() {
   })
 
   const items = (data?.items ?? []) as Recommendation[]
+  // Names for the undo toast, remembered past the refetch that drops the
+  // acted-on card from the current filter.
+  const undoNames = useRef(new Map<number, string>())
+  for (const r of items) undoNames.current.set(r.id, r.artist.name)
   const total = data?.total ?? 0
   const FILTER_LABELS: Record<FilterTab, string> = {
     all: 'All',
@@ -707,7 +726,7 @@ export function DiscoverPage() {
     [refetch],
   )
 
-  type UndoEntry = { id: number; prevStatus: string }
+  type UndoEntry = { id: number; prevStatus: string; action?: 'Approved' | 'Rejected' }
   const [undoEntry, setUndoEntry] = useState<UndoEntry | null>(null)
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -776,7 +795,7 @@ export function DiscoverPage() {
           monitorOption: option,
           selectedAlbumIds,
         })
-        if (reportApprovalOutcome(res)) showUndo({ id, prevStatus })
+        if (reportApprovalOutcome(res)) showUndo({ id, prevStatus, action: 'Approved' })
         refetch()
       } catch (err) {
         rollback()
@@ -801,7 +820,7 @@ export function DiscoverPage() {
           monitorOption: 'all',
           expandToDiscography: true,
         })
-        if (reportApprovalOutcome(res)) showUndo({ id, prevStatus })
+        if (reportApprovalOutcome(res)) showUndo({ id, prevStatus, action: 'Approved' })
         refetch()
       } catch (err) {
         rollback()
@@ -820,19 +839,22 @@ export function DiscoverPage() {
   const handleApprove = useCallback(
     async (id: number, prevStatus = 'pending') => {
       setActingIds((prev) => new Set([...prev, id]))
-      const newStatus = filter === 'rejected' ? 'pending' : 'approved'
+      // A rejected card's action is "Restore to Pending" in every filter,
+      // not just the Rejected tab -- under All it used to approve instead.
+      const restoring = filter === 'rejected' || prevStatus === 'rejected'
+      const newStatus = restoring ? 'pending' : 'approved'
       const rollback = newStatus === 'approved' ? optimisticallyMarkApproved(id) : null
       try {
         const res = await updateRecommendation(id, { status: newStatus })
-        if (filter !== 'rejected') {
-          if (reportApprovalOutcome(res)) showUndo({ id, prevStatus })
+        if (!restoring) {
+          if (reportApprovalOutcome(res)) showUndo({ id, prevStatus, action: 'Approved' })
         } else {
           toast.success('Restored to pending')
         }
         refetch()
       } catch {
         rollback?.()
-        toast.error(filter === 'rejected' ? 'Failed to restore' : 'Failed to approve')
+        toast.error(restoring ? 'Failed to restore' : 'Failed to approve')
       } finally {
         setActingIds((prev) => {
           const next = new Set(prev)
@@ -862,7 +884,7 @@ export function DiscoverPage() {
         if (payload?.reasonText) body.reasonText = payload.reasonText
         if (payload?.permanent) body.permanent = true
         await updateRecommendation(id, body)
-        showUndo({ id, prevStatus })
+        showUndo({ id, prevStatus, action: 'Rejected' })
         refetch()
       } catch {
         rollback()
@@ -1153,41 +1175,23 @@ export function DiscoverPage() {
       {/* Sticky filter + toolbar bar */}
       <div className="sticky top-0 z-10 bg-bg border-b border-border px-4 sm:px-6 pt-4 pb-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          {/* Filter tabs */}
-          <div className="flex items-center gap-0.5 sm:gap-1 bg-surface border border-border rounded-lg p-1 w-full sm:w-auto overflow-x-auto">
-            {(Object.keys(FILTER_LABELS) as FilterTab[]).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => {
-                  setFilter(tab)
-                  setExpandedId(null)
-                  setSelectedId(null)
-                  setPage(0)
-                  setCheckedIds(new Set())
-                }}
-                className={`flex-1 sm:flex-initial px-2 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
-                  filter === tab ? 'bg-accent text-accent-fg' : 'text-muted hover:text-text'
-                }`}
-              >
-                {FILTER_LABELS[tab]}
-                {tab !== 'all' && counts[tab] > 0 && (
-                  <span
-                    className={`ml-1 text-[0.7rem] sm:text-xs ${filter === tab ? 'opacity-70' : 'text-muted'}`}
-                  >
-                    {counts[tab]}
-                  </span>
-                )}
-                {tab === 'all' && counts.all > 0 && (
-                  <span
-                    className={`ml-1 text-[0.7rem] sm:text-xs ${filter === tab ? 'opacity-70' : 'text-muted'}`}
-                  >
-                    {counts.all}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Filter recommendations"
+            stretch
+            options={(Object.keys(FILTER_LABELS) as FilterTab[]).map((tab) => ({
+              value: tab,
+              label: FILTER_LABELS[tab],
+              count: counts[tab],
+            }))}
+            value={filter}
+            onChange={(tab) => {
+              setFilter(tab)
+              setExpandedId(null)
+              setSelectedId(null)
+              setPage(0)
+              setCheckedIds(new Set())
+            }}
+          />
 
           {/* Desktop/tablet toolbar: every control gets its own button, same
               as always. Below 640px this whole row is replaced by the
@@ -1297,25 +1301,19 @@ export function DiscoverPage() {
         {/* Keyboard hint (hidden on small screens, swipe hint shown instead) */}
         {!bulkMode && viewMode !== 'stack' && (
           <>
-            <p className="text-xs text-muted hidden sm:block mb-4">
-              Shortcuts: <kbd className="px-1 bg-surface border border-border rounded">j/k</kbd>{' '}
-              navigate <kbd className="px-1 bg-surface border border-border rounded">a</kbd> approve{' '}
-              <kbd className="px-1 bg-surface border border-border rounded">r</kbd> reject{' '}
-              <kbd className="px-1 bg-surface border border-border rounded">d</kbd> expand{' '}
-              <kbd className="px-1 bg-surface border border-border rounded">?</kbd> shortcuts
+            <p className="text-xs text-muted hidden sm:block mb-3">
+              <kbd className="px-1 bg-surface border border-border rounded">a</kbd> approve ·{' '}
+              <kbd className="px-1 bg-surface border border-border rounded">r</kbd> reject · press{' '}
+              <kbd className="px-1 bg-surface border border-border rounded">?</kbd> for all
+              shortcuts
             </p>
-            <p className="text-xs text-muted sm:hidden mb-4">
+            <p className="text-xs text-muted sm:hidden mb-3">
               Swipe right to approve, left to reject
             </p>
           </>
         )}
 
         <MoodPromptBar existingArtistNames={existingArtistNames} onQueued={refetch} />
-
-        <Hint id="mood-bar-intro" type="inline" className="mb-2">
-          Tip: describe what you are in the mood for in plain English - like "rainy day jazz" or
-          "upbeat 90s pop"
-        </Hint>
 
         <FeedbackInsights />
 
@@ -1499,16 +1497,12 @@ export function DiscoverPage() {
       {bulkMode && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 bg-surface border border-border rounded-lg shadow-lg text-sm">
           <span className="text-muted tabular-nums">{`${checkedIds.size} selected`}</span>
-          <button type="button" onClick={handleSelectAll} className="text-xs text-accent underline">
-            All
-          </button>
-          <button
-            type="button"
-            onClick={handleDeselectAll}
-            className="text-xs text-muted hover:text-text"
-          >
-            None
-          </button>
+          <Button variant="ghost" size="sm" onClick={handleSelectAll}>
+            Select All
+          </Button>
+          <Button variant="ghost" size="sm" onClick={handleDeselectAll}>
+            Select None
+          </Button>
           <div className="w-px h-4 bg-border" />
           <button
             type="button"
@@ -1532,7 +1526,9 @@ export function DiscoverPage() {
       {/* Undo toast */}
       {undoEntry && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 bg-surface border border-border rounded-lg shadow-lg text-sm text-text">
-          <span>Action applied.</span>
+          <span className="max-w-[60vw] truncate">
+            {`${undoEntry.action ?? 'Updated'} ${undoNames.current.get(undoEntry.id) ?? 'recommendation'}`}
+          </span>
           <button
             type="button"
             onClick={handleUndo}
@@ -1543,26 +1539,14 @@ export function DiscoverPage() {
           <button
             type="button"
             aria-label="Dismiss"
+            title="Dismiss"
             onClick={() => {
               if (undoTimerRef.current) clearTimeout(undoTimerRef.current)
               setUndoEntry(null)
             }}
             className="text-muted hover:text-text ml-1"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="w-3.5 h-3.5"
-              aria-hidden="true"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
+            <X size={14} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -1592,31 +1576,6 @@ export function DiscoverPage() {
         </div>
       )}
 
-      {/* FAB: Run Scan - mobile only, above bottom nav */}
-      {!bulkMode && (
-        <button
-          type="button"
-          onClick={scan.start}
-          disabled={scan.running}
-          aria-label={scan.running ? 'Scanning...' : 'Run Scan'}
-          className={`md:hidden fixed bottom-20 right-4 z-30 w-12 h-12 rounded-full bg-accent text-accent-fg shadow-lg flex items-center justify-center hover:opacity-90 transition-opacity disabled:opacity-70${scan.running ? ' animate-pulse' : ''}`}
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="w-5 h-5"
-            aria-hidden="true"
-          >
-            <polygon points="5 3 19 12 5 21 5 3" />
-          </svg>
-        </button>
-      )}
-
       {/* Album picker modal */}
       {albumPickerRecId != null &&
         (() => {
@@ -1643,8 +1602,8 @@ export function DiscoverPage() {
         })()}
       {showClearAllConfirm && (
         <ConfirmDialog
-          title="Clear all pending recommendations"
-          message="Delete all pending recommendations so you can generate a fresh batch? This cannot be undone, but unlike rejecting them individually, it will not suppress these artists from being recommended again."
+          title="Clear All Pending Recommendations"
+          message="Delete every pending pick so the next scan starts fresh? Unlike rejecting, these artists can be recommended again."
           confirmLabel="Clear All"
           onConfirm={() => {
             setShowClearAllConfirm(false)

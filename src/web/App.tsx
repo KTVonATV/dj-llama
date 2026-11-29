@@ -67,7 +67,6 @@ const routeChunks = {
   playlists: () => import('./pages/playlists'),
   requests: () => import('./pages/requests'),
   settings: () => import('./pages/settings'),
-  users: () => import('./pages/user-management'),
 }
 const ArtistDiscographyPage = lazy(() =>
   routeChunks.artist().then((m) => ({ default: m.ArtistDiscographyPage })),
@@ -85,9 +84,6 @@ const PlaylistsPage = lazy(() =>
 )
 const RequestsPage = lazy(() => routeChunks.requests().then((m) => ({ default: m.RequestsPage })))
 const SettingsPage = lazy(() => routeChunks.settings().then((m) => ({ default: m.SettingsPage })))
-const UserManagementPage = lazy(() =>
-  routeChunks.users().then((m) => ({ default: m.UserManagementPage })),
-)
 
 function usePrefetchRouteChunks() {
   useEffect(() => {
@@ -214,16 +210,17 @@ function UserMenu({
               {username}
               {isAdmin && (
                 <span className="ml-2 text-xs bg-accent text-accent-fg px-1.5 py-0.5 rounded">
-                  admin
+                  Admin
                 </span>
               )}
             </p>
           </div>
           <ThemeSection mode={mode} onModeChange={onModeChange} />
+          {/* Only needed below xl -- from xl up Taste Map is in the top bar. */}
           <NavLink
             to="/taste-map"
             onClick={() => setOpen(false)}
-            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-muted hover:text-text hover:bg-bg transition-colors"
+            className="xl:hidden w-full flex items-center gap-2 px-3 py-2 text-sm text-muted hover:text-text hover:bg-bg transition-colors"
           >
             <MapIcon size={14} />
             Taste Map
@@ -267,7 +264,7 @@ function UserMenu({
             className="w-full flex items-center gap-2 px-3 py-2 text-sm text-muted hover:text-text hover:bg-bg transition-colors"
           >
             <LogOut size={14} />
-            Log out
+            Log Out
           </button>
         </div>
       )}
@@ -370,13 +367,22 @@ function AppShell({ children, aiRequired }: { children: React.ReactNode; aiRequi
                     <span className="sr-only lg:not-sr-only">Dashboard</span>
                   </span>
                 </NavLink>
-                <NavLink to="/requests" className={navLinkClass} title="Search">
+                <NavLink
+                  to="/requests"
+                  className={navLinkClass}
+                  title={
+                    pendingRequestsCount > 0
+                      ? `Search & Request -- ${pendingRequestsCount} awaiting approval`
+                      : 'Search & Request'
+                  }
+                >
                   <span className="flex items-center gap-1">
                     <Search size={14} aria-hidden="true" />
-                    <span className="sr-only lg:not-sr-only">Search</span>
+                    <span className="sr-only lg:not-sr-only">Requests</span>
                     {pendingRequestsCount > 0 && (
                       <span className="ml-0.5 min-w-4 px-1 h-4 rounded-full bg-accent text-accent-fg text-micro-sm leading-4 text-center font-semibold">
                         {pendingRequestsCount}
+                        <span className="sr-only"> awaiting approval</span>
                       </span>
                     )}
                   </span>
@@ -413,19 +419,26 @@ function AppShell({ children, aiRequired }: { children: React.ReactNode; aiRequi
                 disabled={!!pipelineRunning}
                 onClick={startScan}
                 aria-label={pipelineRunning ? 'Scanning...' : 'Run Scan'}
-                title={pipelineRunning ? 'Scanning...' : 'Run Scan'}
-                className="flex h-11 w-11 items-center justify-center rounded-md bg-accent text-accent-fg hover:opacity-90 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:opacity-60 sm:h-9 sm:w-9"
+                title={pipelineRunning ? 'Scanning...' : 'Find new artists for you to review'}
+                className="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-md bg-accent px-0 text-sm font-medium text-accent-fg hover:opacity-90 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:opacity-60 sm:h-9 sm:min-w-9 lg:px-3"
               >
-                <Radar size={18} className={pipelineRunning ? 'animate-spin' : undefined} />
+                <Radar
+                  size={18}
+                  aria-hidden="true"
+                  className={pipelineRunning ? 'animate-spin' : undefined}
+                />
+                <span className="hidden lg:inline">
+                  {pipelineRunning ? 'Scanning...' : 'Run Scan'}
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() => setIdentifyOpen(true)}
-                aria-label="Identify song"
-                title="Identify song"
-                className="flex h-11 w-11 items-center justify-center rounded-md bg-accent text-accent-fg hover:opacity-90 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:opacity-60 sm:h-9 sm:w-9"
+                aria-label="Identify Song"
+                title="Identify Song"
+                className="flex h-11 w-11 items-center justify-center rounded-md text-muted hover:text-text hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 sm:h-9 sm:w-9"
               >
-                <Mic size={18} />
+                <Mic size={18} aria-hidden="true" />
               </button>
               {identifyOpen && <SongIdentifyDialog onClose={() => setIdentifyOpen(false)} />}
               {currentUser && (
@@ -597,7 +610,7 @@ function InnerApp() {
                   path="/settings/system-health"
                   element={<Navigate to="/settings?tab=system-health" replace />}
                 />
-                <Route path="/users" element={<UserManagementPage />} />
+                <Route path="/users" element={<Navigate to="/settings?tab=users" replace />} />
                 <Route path="*" element={<Navigate to="/" />} />
               </Routes>
             </Suspense>
@@ -617,12 +630,11 @@ function InnerApp() {
 function LidarrRequiredGate({ onLidarrConfigured }: { onLidarrConfigured: () => void }) {
   return (
     <div className="min-h-screen bg-bg">
-      <div className="border-b border-border bg-surface px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
+      <div className="sticky top-0 z-20 border-b border-border bg-surface px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <p className="text-sm font-semibold text-text">Lidarr connection required</p>
+          <p className="text-sm font-semibold text-text">Lidarr Connection Required</p>
           <p className="text-xs text-muted mt-0.5">
-            DJ Llama needs a working Lidarr connection to do anything -- set it up below, then
-            continue.
+            Connect and test Lidarr below, save, then continue.
           </p>
         </div>
         <button
@@ -647,7 +659,7 @@ function LidarrRequiredForMemberScreen() {
   return (
     <div className="min-h-screen bg-bg flex items-center justify-center p-4">
       <div className="max-w-sm text-center space-y-2">
-        <p className="text-sm font-medium text-text">Lidarr connection required</p>
+        <p className="text-sm font-medium text-text">Lidarr Connection Required</p>
         <p className="text-sm text-muted">
           DJ Llama isn't fully set up yet. Ask your admin to finish connecting Lidarr in Settings.
         </p>
@@ -679,7 +691,7 @@ function AiRequiredRoute({
     return (
       <div className="min-h-screen bg-bg flex items-center justify-center p-4">
         <div className="max-w-sm text-center space-y-2">
-          <p className="text-sm font-medium text-text">AI connection required</p>
+          <p className="text-sm font-medium text-text">AI Connection Required</p>
           <p className="text-sm text-muted">
             Recommendations aren't available yet. Ask your admin to connect an AI provider in
             Settings.
@@ -691,12 +703,11 @@ function AiRequiredRoute({
 
   return (
     <div className="min-h-screen bg-bg">
-      <div className="border-b border-border bg-surface px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
+      <div className="sticky top-0 z-20 border-b border-border bg-surface px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <p className="text-sm font-semibold text-text">AI connection required</p>
+          <p className="text-sm font-semibold text-text">AI Connection Required</p>
           <p className="text-xs text-muted mt-0.5">
-            Recommendations need an AI provider configured to turn your listening history into
-            curated, album-level suggestions -- set one up below, then continue.
+            Recommendations need an AI provider. Connect one below, save, then continue.
           </p>
         </div>
         <button

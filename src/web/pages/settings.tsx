@@ -35,6 +35,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Input } from '../components/ui/input'
+import { Segmented } from '../components/ui/segmented'
 import { Select } from '../components/ui/select'
 import { Skeleton } from '../components/ui/skeleton'
 import {
@@ -198,40 +199,6 @@ function SettingRow({
       </div>
       <div className="shrink-0">{children}</div>
     </div>
-  )
-}
-
-function Segmented<T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string
-  options: { value: T; label: string }[]
-  value: T
-  onChange: (v: T) => void
-}) {
-  return (
-    <fieldset className="flex items-center gap-1 bg-bg border border-border rounded-lg p-1 w-full sm:w-fit">
-      <legend className="sr-only">{label}</legend>
-      {options.map((option) => {
-        const selected = option.value === value
-        return (
-          <button
-            key={String(option.value)}
-            type="button"
-            aria-pressed={selected}
-            onClick={() => onChange(option.value)}
-            className={`flex-1 sm:flex-none px-3 py-1.5 rounded text-sm font-medium transition-colors ${
-              selected ? 'bg-accent text-accent-fg' : 'text-muted hover:text-text'
-            }`}
-          >
-            {option.label}
-          </button>
-        )
-      })}
-    </fieldset>
   )
 }
 
@@ -431,7 +398,7 @@ function ChannelFields({
               ))}
             </Select>
           </Field>
-          <Field label="Access token" id={`ch-${channel.id}-token`}>
+          <Field label="Access Token" id={`ch-${channel.id}-token`}>
             <Input
               id={`ch-${channel.id}-token`}
               type="password"
@@ -445,7 +412,7 @@ function ChannelFields({
     case 'telegram':
       return (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="Bot token" id={`ch-${channel.id}-bot`}>
+          <Field label="Bot Token" id={`ch-${channel.id}-bot`}>
             <Input
               id={`ch-${channel.id}-bot`}
               type="password"
@@ -499,7 +466,7 @@ function ChannelFields({
               onChange={(e) => onPatch({ token: e.target.value })}
             />
           </Field>
-          <Field label="User key" id={`ch-${channel.id}-userkey`}>
+          <Field label="User Key" id={`ch-${channel.id}-userkey`}>
             <Input
               id={`ch-${channel.id}-userkey`}
               type="password"
@@ -667,7 +634,7 @@ function NotificationChannelsCard({
 
             {isAdmin && channel.type !== 'pushover' && (
               <SettingRow
-                label="Allow private network targets"
+                label="Allow Private Network Targets"
                 help={
                   channel.allowPrivateTarget && (
                     <span className="text-amber-600 dark:text-amber-400">
@@ -682,7 +649,7 @@ function NotificationChannelsCard({
                   onChange={(allowPrivateTarget) =>
                     patchChannel(channel.id, { allowPrivateTarget })
                   }
-                  label="Allow private network targets"
+                  label="Allow Private Network Targets"
                 />
               </SettingRow>
             )}
@@ -694,7 +661,7 @@ function NotificationChannelsCard({
                 onClick={() => handleTest(channel)}
                 disabled={testingId === channel.id}
               >
-                {testingId === channel.id ? 'Sending...' : 'Test'}
+                {testingId === channel.id ? 'Sending...' : 'Send Test'}
               </Button>
             </div>
           </div>
@@ -805,10 +772,14 @@ function PlexConnectionCard({ settings, isAdmin }: { settings: Settings; isAdmin
               type="button"
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
-              aria-label={`${open ? 'Collapse' : 'Expand'} Plex`}
-              className="text-muted hover:text-text"
+              aria-label={`${open ? 'Hide' : 'Show'} Plex details`}
+              className="inline-flex items-center gap-1 text-xs text-muted hover:text-text"
             >
-              <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+              {open ? 'Hide Details' : 'Show Details'}
+              <ChevronDown
+                aria-hidden="true"
+                className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`}
+              />
             </button>
           </div>
         </div>
@@ -831,10 +802,10 @@ function PlexConnectionCard({ settings, isAdmin }: { settings: Settings; isAdmin
           )}
           {connected && (
             <div className="pt-2 border-t border-border space-y-1.5">
-              <p className="text-xs font-medium text-text">Plex Webhook (optional)</p>
+              <p className="text-xs font-medium text-text">Plex Webhook (Optional)</p>
               <p className="text-xs text-muted">
                 {
-                  'Paste this URL into Plex Settings > Webhooks (requires Plex Pass on the Plex side) so recently-played tracks reach DJ Llama instantly, and newly-added media triggers an immediate library re-sync -- requests and recommendations get their "In Library" confirmation within seconds instead of waiting for the next periodic sync. Plex has no webhook event for removed media, so deletions still rely on the periodic sync. Other connected services (Spotify) have no webhook equivalent and stay poll-based.'
+                  'Paste this into Plex Settings > Webhooks (needs Plex Pass) so plays and newly added albums reach DJ Llama within seconds instead of at the next sync.'
                 }
               </p>
               <div className="flex gap-1.5">
@@ -941,7 +912,7 @@ function ArtworkCardInner({
     >
       <div className="space-y-3">
         {isAdmin && (
-          <Field label="TheAudioDB premium API key (optional)" id="audiodb-api-key">
+          <Field label="TheAudioDB Premium API Key (Optional)" id="audiodb-api-key">
             <Input
               id="audiodb-api-key"
               type="password"
@@ -965,7 +936,7 @@ function ArtworkCardInner({
               placeholder={fanartSaved ? `(saved)` : undefined}
             />
           </Field>
-          <Field label="Metadata fallback URL (optional)" id="metadata-fallback-url">
+          <Field label="Metadata Fallback URL (Optional)" id="metadata-fallback-url">
             <Input
               id="metadata-fallback-url"
               value={metadataFallbackUrl}
@@ -983,23 +954,23 @@ function ArtworkCardInner({
       {isAdmin && (
         <div className="divide-y divide-border border-t border-border pt-3">
           <SettingRow
-            label="Proxy images through DJ Llama"
+            label="Proxy Images Through DJ Llama"
             help="Hides your IP from the TheAudioDB CDN by routing image requests through this server."
           >
             <Toggle
               checked={audiodbProxyImages}
               onChange={setAudiodbProxyImages}
-              label="Proxy images through DJ Llama"
+              label="Proxy Images Through DJ Llama"
             />
           </SettingRow>
           <SettingRow
-            label="Wikidata enrichment"
+            label="Wikidata Enrichment"
             help="Show artist bio and external links on recommendation cards"
           >
             <Toggle
               checked={wikidataEnabled}
               onChange={setWikidataEnabled}
-              label="Wikidata enrichment"
+              label="Wikidata Enrichment"
             />
           </SettingRow>
         </div>
@@ -1656,7 +1627,7 @@ const PICKINESS_PRESETS = [
 
 const AUTO_APPROVE_PRESETS = [
   { value: 0.8, label: 'Confident' },
-  { value: 0.9, label: 'Very confident' },
+  { value: 0.9, label: 'Very Confident' },
 ] as const satisfies readonly { value: number; label: string }[]
 
 function nearestPreset(presets: readonly { value: number }[], value: number): number {
@@ -1717,7 +1688,7 @@ function SimilaritySourcesCard({ settings, isAdmin }: { settings: Settings; isAd
 
   return (
     <CollapsibleCard
-      title="Similar-track sources"
+      title="Similar-Track Sources"
       subtitle="Services that find tracks similar to the ones you like and play. The albums those tracks are on become your recommendations, alongside AI picks."
     >
       <div className="divide-y divide-border">
@@ -1778,7 +1749,7 @@ function SimilaritySourcesCard({ settings, isAdmin }: { settings: Settings; isAd
                   onClick={test}
                   disabled={busy !== null || (!apiKey && !saved)}
                 >
-                  {busy === 'test' ? 'Testing...' : 'Test'}
+                  {busy === 'test' ? 'Testing...' : 'Test Connection'}
                 </Button>
                 <Button
                   size="sm"
@@ -1900,20 +1871,21 @@ function DiscoveryTabInner({
   return (
     <div className="space-y-4">
       <CollapsibleCard
-        title="How picky should DJ Llama be?"
+        title="How Picky Should DJ Llama Be?"
         subtitle="How strong a match has to be before it shows up on Discover."
       >
         <Segmented
-          label="How picky should DJ Llama be?"
+          label="How Picky Should DJ Llama Be?"
           options={PICKINESS_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
           value={scoreThreshold}
           onChange={setScoreThreshold}
+          stretch
         />
         <p className="text-xs text-muted">{pickiness.help}</p>
       </CollapsibleCard>
 
       <CollapsibleCard
-        title="What to draw from"
+        title="What to Draw From"
         subtitle="Where DJ Llama looks for artists you might like."
       >
         <div className="divide-y divide-border">
@@ -1987,6 +1959,7 @@ function DiscoveryTabInner({
               options={AUTO_APPROVE_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
               value={autoApproveThreshold}
               onChange={setAutoApproveThreshold}
+              stretch
             />
           </SettingRow>
           <SettingRow label="Monitor mode" htmlFor="auto-approve-monitor">
@@ -2054,14 +2027,14 @@ function ScheduleTab({ settings }: { settings: Settings }) {
       </Hint>
 
       <CollapsibleCard
-        title="Discovery schedule"
+        title="Discovery Schedule"
         subtitle="When the discovery pipeline runs on its own."
       >
         <CronPicker value={cron} onChange={setCron} />
       </CollapsibleCard>
 
       <CollapsibleCard
-        title="Library sync"
+        title="Library Sync"
         subtitle="How often DJ Llama re-checks your music library and reruns library health scans."
       >
         <SettingRow label="Refresh" htmlFor="library-sync-interval-hours">
@@ -2161,7 +2134,7 @@ export function SettingsPage() {
       <div className="p-6 max-w-6xl mx-auto text-reject">
         <p>Something went wrong: {error?.message ?? 'Unknown error'}</p>
         <Button variant="outline" size="sm" onClick={refetch} className="mt-3">
-          Try again
+          Try Again
         </Button>
       </div>
     )

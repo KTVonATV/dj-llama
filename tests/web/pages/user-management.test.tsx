@@ -95,11 +95,11 @@ describe('UserManagementPage', () => {
       .map((li) => li.querySelector('span')?.textContent)
     expect(names).toEqual(['admin', 'trusted'])
     expect(within(active).getByText('Owner')).toBeInTheDocument()
-    expect(within(active).getByText('Trusted')).toBeInTheDocument()
+    expect(within(active).getByText('Auto-Approve')).toBeInTheDocument()
 
-    const invited = screen.getByRole('region', { name: "Haven't signed in yet" })
+    const invited = screen.getByRole('region', { name: "Haven't Signed In Yet" })
     expect(within(invited).getByText('neverlogged')).toBeInTheDocument()
-    const noAccess = screen.getByRole('region', { name: 'No Music access' })
+    const noAccess = screen.getByRole('region', { name: 'No Music Access' })
     expect(within(noAccess).getByText('nomusic')).toBeInTheDocument()
   })
 
@@ -111,7 +111,7 @@ describe('UserManagementPage', () => {
 
     expect(screen.queryByRole('menuitem')).not.toBeInTheDocument()
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for admin' }))
-    expect(screen.getByRole('menuitem', { name: /Remove user/ })).toBeDisabled()
-    expect(screen.getByRole('menuitem', { name: /Remove admin/ })).toBeDisabled()
+    expect(screen.getByRole('menuitem', { name: /Remove User/ })).toBeDisabled()
+    expect(screen.getByRole('menuitem', { name: /Remove Admin/ })).toBeDisabled()
   })
 })

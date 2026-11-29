@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Disc3, ListPlus, User as UserIcon } from 'lucide-react'
+import { Check, Disc3, Loader2, Plus, User as UserIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { errMsg } from '@/core/validation'
 import { queryKeys } from '@/web/lib/query-keys'
+import { BackLink } from '../components/back-link'
 import { ConfirmDialog } from '../components/confirm-dialog'
 import { LibraryAlbumCoverageBadge } from '../components/library-album-coverage-badge'
 import { SimilarArtists } from '../components/similar-artists'
@@ -21,6 +22,9 @@ export function ArtistDiscographyPage() {
   const { mbid } = useParams<{ mbid: string }>()
   const queryClient = useQueryClient()
   const [confirmDiscography, setConfirmDiscography] = useState(false)
+  // Albums requested this visit, so the row shows "Requested" instead of
+  // offering the same request again.
+  const [requestedIds, setRequestedIds] = useState<Set<string>>(new Set())
 
   const artistQuery = useQuery({
     queryKey: ['request-artist', mbid],
@@ -46,7 +50,11 @@ export function ArtistDiscographyPage() {
 
   const submit = useMutation({
     mutationFn: createRequest,
-    onSuccess: (result) => {
+    onSuccess: (result, variables) => {
+      if (variables.kind === 'album' && variables.releaseGroupMbid) {
+        const id = variables.releaseGroupMbid
+        setRequestedIds((prev) => new Set(prev).add(id))
+      }
       queryClient.invalidateQueries({ queryKey: queryKeys.requests.mine() })
       toast.success(
         result.status === 'dispatched'
@@ -84,13 +92,7 @@ export function ArtistDiscographyPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
-      <Link
-        to="/requests"
-        className="text-sm text-muted hover:text-text inline-flex items-center gap-1"
-      >
-        <ArrowLeft size={14} />
-        Back to search
-      </Link>
+      <BackLink fallback="/requests" />
 
       {artistQuery.isLoading && (
         <div className="bg-surface border border-border rounded-lg p-4 h-24 animate-pulse" />
@@ -128,8 +130,8 @@ export function ArtistDiscographyPage() {
             onClick={() => setConfirmDiscography(true)}
             disabled={submit.isPending}
           >
-            <ListPlus size={14} className="mr-1" />
-            Add discography
+            <Plus size={14} aria-hidden="true" />
+            Request Whole Discography
           </Button>
         </div>
       )}
@@ -172,21 +174,35 @@ export function ArtistDiscographyPage() {
                 <p className="text-xs text-muted truncate">
                   {album.type}
                   {album.firstReleaseDate ? ` · ${album.firstReleaseDate.slice(0, 4)}` : ''}
-                  {ownedAlbumMbids.has(album.id) && (
-                    <span className="ml-2 text-approve">Owned</span>
-                  )}
                 </p>
               </Link>
-              <Button
-                size="icon"
-                variant="outline"
-                onClick={() => requestAlbum(album)}
-                disabled={submit.isPending}
-                aria-label="Request"
-                title="Request"
-              >
-                <ListPlus size={16} />
-              </Button>
+              {ownedAlbumMbids.has(album.id) ? (
+                <span className="text-xs px-2 py-0.5 rounded-full bg-approve/15 text-approve whitespace-nowrap">
+                  In Library
+                </span>
+              ) : requestedIds.has(album.id) ? (
+                <span className="inline-flex items-center gap-1 text-xs text-approve whitespace-nowrap px-2">
+                  <Check size={14} aria-hidden="true" />
+                  Requested
+                </span>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0"
+                  onClick={() => requestAlbum(album)}
+                  disabled={submit.isPending}
+                  aria-label={`Request ${album.title}`}
+                  title="Request this album from Lidarr"
+                >
+                  {submit.isPending && submit.variables?.releaseGroupMbid === album.id ? (
+                    <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Plus size={14} aria-hidden="true" />
+                  )}
+                  Request
+                </Button>
+              )}
             </div>
           ))}
         </div>
@@ -194,9 +210,9 @@ export function ArtistDiscographyPage() {
 
       {confirmDiscography && artistQuery.data && (
         <ConfirmDialog
-          title="Request entire discography?"
+          title="Request Entire Discography?"
           message={`This will monitor and download every album by ${artistQuery.data.artistName} -- not just one. It always needs admin approval, even for trusted accounts. Continue?`}
-          confirmLabel="Request whole discography"
+          confirmLabel="Request Whole Discography"
           onConfirm={requestDiscography}
           onCancel={() => setConfirmDiscography(false)}
         />

@@ -266,7 +266,7 @@ export function SongIdentifyDialog({ onClose }: Props) {
           }}
         >
           <div className="flex items-start justify-between">
-            <h3 className="text-sm font-medium text-text">Identify song</h3>
+            <h3 className="text-sm font-medium text-text">Identify Song</h3>
             <button
               type="button"
               onClick={onClose}

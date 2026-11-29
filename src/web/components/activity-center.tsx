@@ -5,11 +5,14 @@ import {
   CheckCircle2,
   Clock,
   Disc3,
+  Fingerprint,
   Library,
+  ListChecks,
   ListMusic,
   Radar,
+  RotateCcw,
   Send,
-  Sparkles,
+  Zap,
 } from 'lucide-react'
 import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -26,14 +29,14 @@ import { cn } from '../lib/utils'
 
 const KIND_ICON: Record<ActivityKind, typeof Activity> = {
   pipeline: Radar,
-  quick_discover: Sparkles,
+  quick_discover: Zap,
   library_sync: Library,
   artist_rescan: Disc3,
   playlist: ListMusic,
   lidarr_dispatch: Send,
-  retry_failed: Send,
-  bulk_action: Send,
-  taste_profile: Sparkles,
+  retry_failed: RotateCcw,
+  bulk_action: ListChecks,
+  taste_profile: Fingerprint,
 }
 
 function formatElapsed(fromIso: string, toMs: number): string {
@@ -207,13 +210,10 @@ export function ActivityCenter() {
     prevActive.current = active.length
   }, [active.length])
 
-  // Nothing ever happened this session: stay out of the way.
-  if (jobs.length === 0 && !justFinished) return null
-
+  // Always rendered (shows "All quiet." when empty) so the nav icons beside
+  // it don't shift sideways the moment the first job starts.
   const busy = active.length > 0
-  const title = busy
-    ? `${active.length} task${active.length === 1 ? '' : 's'} running`
-    : 'Recent activity'
+  const title = busy ? `${active.length} task${active.length === 1 ? '' : 's'} running` : 'Activity'
 
   return (
     <div ref={ref} className="relative">
@@ -274,7 +274,7 @@ export function ActivityCenter() {
                   )
                 }
               >
-                Clear finished
+                Clear Finished
               </button>
             )}
           </div>

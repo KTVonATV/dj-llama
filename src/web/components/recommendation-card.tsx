@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, Loader2, Music, Pause, Play } from 'lucide-react'
+import { Check, ChevronDown, Loader2, Music, Pause, Play, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useClickOutside } from '../hooks/use-click-outside'
@@ -121,7 +121,7 @@ function StatusBadge({
             className="text-xs text-accent underline inline-flex items-center gap-1 disabled:opacity-50 disabled:no-underline"
           >
             {retrying && <Loader2 size={12} className="animate-spin" />}
-            Retry failed
+            Retry Failed
           </button>
         )}
       </div>
@@ -238,16 +238,24 @@ function ApproveDropdown({
             e.stopPropagation()
             setOpen(!open)
           }}
+          aria-label="More approve options"
+          title="More approve options"
+          aria-expanded={open}
+          aria-haspopup="menu"
         >
-          <ChevronDown size={14} />
+          <ChevronDown size={14} aria-hidden="true" />
         </Button>
       </div>
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-10 rounded-lg border border-border bg-surface shadow-lg py-1 min-w-[180px]">
+        <div
+          role="menu"
+          className="absolute right-0 bottom-full mb-1 z-10 rounded-lg border border-border bg-surface shadow-lg py-1 min-w-[180px]"
+        >
           {actionableTargets.map((target) => (
             <button
               key={target.id}
               type="button"
+              role="menuitem"
               onClick={(e) => {
                 e.stopPropagation()
                 onApproveToTarget?.(recId, `${target.type}-${target.id}`)
@@ -299,8 +307,9 @@ function ActionButtons({
   // single spinner so an in-flight action is always visibly in flight.
   if (loading) {
     return (
-      <div className="flex items-center gap-2 text-xs text-muted h-9">
-        <Loader2 size={14} className="animate-spin" />
+      <div className="flex items-center gap-2 text-xs text-muted h-9" role="status">
+        <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+        Working...
       </div>
     )
   }
@@ -370,6 +379,7 @@ function ActionButtons({
             stop(e)
             onReject(rec.id)
           }}
+          title="Move to Rejected. Anything already sent to Lidarr stays there."
         >
           Reject
         </Button>
@@ -391,7 +401,7 @@ function ActionButtons({
             onApprove(rec.id)
           }}
         >
-          Restore
+          Restore to Pending
         </Button>
       </div>
     )
@@ -684,22 +694,10 @@ export function RecommendationCard({
               onReject(rec.id)
             }}
             aria-label="Reject"
+            title="Reject (r)"
           >
             <span className="w-8 h-8 rounded-full bg-surface border border-reject/40 text-reject hover:bg-reject/30 transition-colors flex items-center justify-center shadow-lg">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-4 h-4"
-                aria-hidden="true"
-              >
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
+              <X size={16} strokeWidth={2.5} aria-hidden="true" />
             </span>
           </button>
           <button
@@ -710,21 +708,10 @@ export function RecommendationCard({
               onApprove(rec.id)
             }}
             aria-label="Approve"
+            title="Approve (a)"
           >
             <span className="w-8 h-8 rounded-full bg-surface border border-approve/40 text-approve hover:bg-approve/30 transition-colors flex items-center justify-center shadow-lg">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-4 h-4"
-                aria-hidden="true"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
+              <Check size={16} strokeWidth={2.5} aria-hidden="true" />
             </span>
           </button>
         </>
@@ -848,7 +835,7 @@ export function RecommendationCard({
             <div className="p-4 space-y-3 flex-1">
               {rec.kind !== 'album' && rec.recommendedReleaseGroupTitle && (
                 <p className="text-xs text-muted truncate">
-                  Start with: <span className="italic">{rec.recommendedReleaseGroupTitle}</span>
+                  Start With: <span className="italic">{rec.recommendedReleaseGroupTitle}</span>
                 </p>
               )}
 
@@ -918,7 +905,7 @@ export function RecommendationCard({
                 onClick={(e) => e.stopPropagation()}
               >
                 {rec.kind === 'album' && rec.recommendedReleaseGroupId
-                  ? 'View album on MusicBrainz'
+                  ? 'View Album on MusicBrainz'
                   : 'View on MusicBrainz'}
               </a>
             </div>

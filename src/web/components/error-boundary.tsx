@@ -21,13 +21,13 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="min-h-screen bg-bg flex items-center justify-center p-6">
         <div className="bg-surface border border-border rounded-lg p-6 max-w-md w-full space-y-4 text-center">
-          <h1 className="text-lg font-semibold text-text">Something went wrong</h1>
+          <h1 className="text-lg font-semibold text-text">Something Went Wrong</h1>
           <p className="text-sm text-muted">{this.state.error.message}</p>
           <div className="flex justify-center gap-3">
             <Button variant="outline" onClick={() => this.setState({ error: null })}>
               Try again
             </Button>
-            <Button onClick={() => window.location.assign('/')}>Go home</Button>
+            <Button onClick={() => window.location.assign('/')}>Go Home</Button>
           </div>
         </div>
       </div>

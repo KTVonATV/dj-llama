@@ -59,7 +59,7 @@ export function KeyboardShortcuts({ open, onClose }: KeyboardShortcutsProps) {
         onKeyDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-base font-semibold text-text">Keyboard shortcuts</h2>
+          <h2 className="text-base font-semibold text-text">Keyboard Shortcuts</h2>
           <button
             type="button"
             onClick={onClose}

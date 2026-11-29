@@ -1,20 +1,31 @@
-import { useQuery } from '@tanstack/react-query'
-import { Download, Pencil } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { strategyPolicy } from '@/core/playlists/policy'
+import { CollapsibleCard } from '../components/collapsible-card'
 import { Hint } from '../components/hint'
+import { ImportSettingsDialog } from '../components/import-playlist'
+import { MissingTracksList } from '../components/missing-tracks-list'
 import { EnergyArc, OrderToggle, TrackAudioBadges } from '../components/playlist-energy'
-import { GenerateButton, SweepLiveTracksButton } from '../components/playlist-row-actions'
-import { Skeleton } from '../components/ui/skeleton'
+import { PlaylistForm } from '../components/playlist-form'
 import {
-  exportPlaylistApi,
+  GenerateButton,
+  PushToPlexButton,
+  usePlaylistMenu,
+} from '../components/playlist-row-actions'
+import { ActionMenu } from '../components/ui/action-menu'
+import { Button } from '../components/ui/button'
+import { Skeleton } from '../components/ui/skeleton'
+import { ACTIONS } from '../lib/action-vocab'
+import {
   getPlaylist,
   getPlaylistMissingTracks,
+  type PlaylistInsert,
   type PlaylistMissingTrack,
   type PlaylistRow,
   type PlaylistTrackRow,
+  updatePlaylistApi,
 } from '../lib/api'
 import { formatPlaylistRelativeTime, formatSchedule, strategyBadge } from '../lib/playlist-format'
 
@@ -57,7 +68,7 @@ function DetailSkeleton() {
 // Imports mirror a source playlist into Plex, so what matters per track is
 // whether it's in the library yet, not where the metadata came from.
 const IMPORT_BADGES = {
-  found: { label: 'In library', className: 'bg-accent/15 text-accent' },
+  found: { label: 'In Library', className: 'bg-accent/15 text-accent' },
   missing: { label: 'Missing', className: 'bg-amber-500/15 text-amber-400' },
 }
 
@@ -123,50 +134,35 @@ function countMissing(
 function PlaylistActions({
   playlist,
   onEdit,
+  onSchedule,
   onRefetch,
+  onDeleted,
 }: {
   playlist: PlaylistRow
-  onEdit: () => void
+  onEdit?: () => void
+  onSchedule?: () => void
   onRefetch: () => void
+  onDeleted?: () => void
 }) {
-  const [exporting, setExporting] = useState<string | null>(null)
-
-  async function handleExport(format: 'm3u' | 'xspf') {
-    setExporting(format)
-    try {
-      await exportPlaylistApi(playlist.id, format)
-      toast.success(`${format.toUpperCase()} downloaded`)
-    } catch {
-      toast.error('Failed to download playlist')
-    } finally {
-      setExporting(null)
-    }
-  }
+  const { items, dialogs } = usePlaylistMenu(playlist, { onSchedule, onDeleted })
+  const pendingReview =
+    playlist.status === 'pending_review' && strategyPolicy(playlist.strategy).section === 'custom'
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <GenerateButton playlistId={playlist.id} onGenerated={onRefetch} size="lg" />
-      {playlist.pushedToPlex && <SweepLiveTracksButton playlistId={playlist.id} labeled />}
-      {(['m3u', 'xspf'] as const).map((format) => (
-        <button
-          key={format}
-          type="button"
-          onClick={() => handleExport(format)}
-          disabled={exporting !== null}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-border rounded-md text-sm text-muted hover:text-text transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          <Download size={14} aria-hidden="true" />
-          {exporting === format ? 'Downloading...' : `Download ${format.toUpperCase()}`}
-        </button>
-      ))}
-      <button
-        type="button"
-        onClick={onEdit}
-        className="flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-border rounded-md text-sm text-muted hover:text-text transition-colors"
-      >
-        <Pencil size={14} aria-hidden="true" />
-        Edit
-      </button>
+      {pendingReview ? (
+        <PushToPlexButton playlistId={playlist.id} onPushed={onRefetch} size="lg" />
+      ) : (
+        <GenerateButton playlistId={playlist.id} onGenerated={onRefetch} size="lg" />
+      )}
+      {onEdit && (
+        <Button variant="outline" size="sm" onClick={onEdit}>
+          <ACTIONS.edit.icon size={14} aria-hidden="true" />
+          {ACTIONS.edit.label}
+        </Button>
+      )}
+      <ActionMenu label={`More actions for ${playlist.name}`} items={items} align="left" />
+      {dialogs}
     </div>
   )
 }
@@ -195,9 +191,31 @@ export function PlaylistDetailPage() {
     [missingTracks],
   )
 
-  function handleEdit() {
-    // Navigate back to playlists and trigger edit via state
-    navigate('/playlists', { state: { editId: numId } })
+  const queryClient = useQueryClient()
+  const [editing, setEditing] = useState(false)
+  const [syncSettingsOpen, setSyncSettingsOpen] = useState(false)
+
+  // Back keeps the Playlists filter you came from; a direct link falls
+  // back to the list.
+  function goBack() {
+    if ((window.history.state as { idx?: number } | null)?.idx) navigate(-1)
+    else navigate('/playlists')
+  }
+
+  function refreshAll() {
+    refetch()
+    queryClient.invalidateQueries({ queryKey: ['playlists'] })
+  }
+
+  async function handleSave(update: PlaylistInsert) {
+    try {
+      await updatePlaylistApi(numId, update)
+      toast.success('Playlist updated')
+      setEditing(false)
+      refreshAll()
+    } catch {
+      toast.error('Failed to update playlist')
+    }
   }
 
   if (isLoading) return <DetailSkeleton />
@@ -207,7 +225,7 @@ export function PlaylistDetailPage() {
       <div className="p-6 max-w-4xl mx-auto">
         <button
           type="button"
-          onClick={() => navigate('/playlists')}
+          onClick={goBack}
           className="text-sm text-muted hover:text-text transition-colors"
         >
           &larr; Back to Playlists
@@ -221,13 +239,14 @@ export function PlaylistDetailPage() {
 
   const { playlist, tracks } = data
   const badge = strategyBadge(playlist.strategy)
+  const section = strategyPolicy(playlist.strategy).section
 
   return (
     <div className="p-6 space-y-6 max-w-4xl mx-auto pb-24 md:pb-6">
       {/* Back nav */}
       <button
         type="button"
-        onClick={() => navigate('/playlists')}
+        onClick={goBack}
         className="text-sm text-muted hover:text-text transition-colors"
       >
         &larr; Back to Playlists
@@ -248,7 +267,7 @@ export function PlaylistDetailPage() {
             Schedule: <span className="text-text">{formatSchedule(playlist.schedule)}</span>
           </span>
           <span>
-            Last generated:{' '}
+            Last Generated:{' '}
             <span className="text-text">
               {formatPlaylistRelativeTime(playlist.lastGeneratedAt, 'Never')}
             </span>
@@ -258,25 +277,47 @@ export function PlaylistDetailPage() {
               Tracks: <span className="text-text">{playlist.trackCount}</span>
             </span>
           )}
-          {!playlist.enabled && <span className="text-muted/60 italic">Disabled</span>}
+          {!playlist.enabled && <span className="text-muted/60 italic">Paused</span>}
         </div>
       </div>
 
       {isImport ? (
         <Hint id="playlist-detail-import-tip" type="inline">
           This playlist mirrors one from another service. Each sync matches its songs against your
-          Plex library and requests the missing ones from Lidarr. Generate syncs it now.
+          Plex library and requests the missing ones from Lidarr.
         </Hint>
       ) : (
         <Hint id="playlist-detail-intro-tip" type="inline">
-          This playlist was generated from your approved recommendations. Click Generate to refresh
-          it with new picks, download it as M3U or XSPF, or add a playlist target to push future
-          runs to Plex automatically.
+          Generate builds a fresh set of tracks. Downloads and a frozen copy for Plex are under the
+          ⋯ menu.
         </Hint>
       )}
 
       {/* Actions */}
-      <PlaylistActions playlist={playlist} onEdit={handleEdit} onRefetch={() => refetch()} />
+      <PlaylistActions
+        playlist={playlist}
+        onEdit={section === 'curated' || section === 'custom' ? () => setEditing(true) : undefined}
+        onSchedule={isImport ? () => setSyncSettingsOpen(true) : undefined}
+        onRefetch={refreshAll}
+        onDeleted={
+          section === 'daily-mix' || section === 'seasonal'
+            ? undefined
+            : () => {
+                queryClient.invalidateQueries({ queryKey: ['playlists'] })
+                navigate('/playlists', { replace: true })
+              }
+        }
+      />
+
+      {isImport && missingTracks && missingTracks.length > 0 && (
+        <CollapsibleCard
+          defaultCollapsed
+          title={`Missing Tracks (${missingTracks.length})`}
+          subtitle="Not in Plex yet. DJ Llama requests their albums from Lidarr; dismiss any you don't want."
+        >
+          <MissingTracksList playlistId={playlist.id} />
+        </CollapsibleCard>
+      )}
 
       {!isImport && <EnergyArc tracks={[...tracks].sort((a, b) => a.position - b.position)} />}
 
@@ -329,6 +370,16 @@ export function PlaylistDetailPage() {
           </div>
         )}
       </div>
+      {editing && (
+        <PlaylistForm playlist={playlist} onSave={handleSave} onCancel={() => setEditing(false)} />
+      )}
+      {syncSettingsOpen && (
+        <ImportSettingsDialog
+          playlist={playlist}
+          onSaved={refreshAll}
+          onClose={() => setSyncSettingsOpen(false)}
+        />
+      )}
     </div>
   )
 }
