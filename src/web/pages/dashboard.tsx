@@ -71,14 +71,14 @@ function CollapsibleCard({
   const collapsed = isCollapsed(id, defaultCollapsed)
   return (
     <div>
-      <div className="flex items-center justify-between mb-3 gap-2">
+      <div className="flex flex-wrap items-center justify-between mb-3 gap-2">
         <button
           type="button"
           onClick={() => toggleSection(id)}
           aria-expanded={!collapsed}
           className={
             variant === 'section'
-              ? 'flex items-center gap-1.5 text-sm font-semibold text-text uppercase tracking-wide hover:text-accent transition-colors'
+              ? 'flex items-center gap-1.5 text-sm font-semibold text-text uppercase tracking-wide whitespace-nowrap hover:text-accent transition-colors'
               : 'flex items-center gap-1.5 text-xs font-medium text-muted hover:text-text transition-colors'
           }
         >
@@ -115,6 +115,16 @@ function rangeLabel(r: ListeningTopRange): string {
       : r === 'this_year'
         ? 'This Year'
         : 'All Time'
+}
+
+function shortRangeLabel(r: ListeningTopRange): string {
+  return r === 'this_week'
+    ? 'Week'
+    : r === 'this_month'
+      ? 'Month'
+      : r === 'this_year'
+        ? 'Year'
+        : 'All'
 }
 
 // Shared by both lists below: distinguishes "still loading" (no data
@@ -268,7 +278,16 @@ function ListeningRangePicker({
     <Segmented
       label="Time range"
       size="sm"
-      options={LISTENING_TOP_RANGES.map((r) => ({ value: r, label: rangeLabel(r) }))}
+      options={LISTENING_TOP_RANGES.map((r) => ({
+        value: r,
+        // Phones get the short form so all four fit beside the title.
+        label: (
+          <>
+            <span className="sm:hidden">{shortRangeLabel(r)}</span>
+            <span className="hidden sm:inline">{rangeLabel(r)}</span>
+          </>
+        ),
+      }))}
       value={range}
       onChange={onRangeChange}
     />
