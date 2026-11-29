@@ -32,7 +32,9 @@ export function Segmented<T extends string | number | boolean>({
   const pad = size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-xs sm:text-sm'
   return (
     <fieldset
-      className={`flex items-center gap-0.5 sm:gap-1 bg-surface border border-border rounded-lg p-1 overflow-x-auto ${
+      // min-w-0: a fieldset defaults to min-width:min-content, which would
+      // stretch the whole page instead of letting the chips scroll.
+      className={`flex items-center gap-0.5 sm:gap-1 bg-surface border border-border rounded-lg p-1 min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:none] ${
         stretch ? 'w-full sm:w-fit' : 'w-fit max-w-full'
       } ${className}`}
     >
@@ -45,7 +47,7 @@ export function Segmented<T extends string | number | boolean>({
             type="button"
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
-            className={`${stretch ? 'flex-1 sm:flex-none' : ''} ${pad} rounded font-medium whitespace-nowrap transition-colors ${
+            className={`${stretch ? 'flex-1 sm:flex-none' : 'shrink-0'} ${pad} rounded font-medium whitespace-nowrap transition-colors ${
               selected ? 'bg-accent text-accent-fg' : 'text-muted hover:text-text'
             }`}
           >
