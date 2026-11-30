@@ -133,6 +133,10 @@ export async function connectTarget(spec: MigrationTargetSpec): Promise<TargetCo
     connectionTimeoutMillis: envConfig.dbConnectTimeoutMs ?? 10_000,
     ssl,
   })
+  // Same as the main pool: a dropped idle connection must not crash the app.
+  pool.on('error', (err) => {
+    console.warn('[db] idle Postgres connection dropped (migration target):', err.message)
+  })
   const db = drizzlePg(pool, { schema })
   return {
     backend: 'postgres',

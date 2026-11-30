@@ -41,6 +41,13 @@ function buildPostgres(): Database {
     statement_timeout: 30_000,
     ssl,
   })
+  // An idle pooled connection the server drops (Postgres restart, admin
+  // terminate, idle_session_timeout) surfaces as a pool 'error' event. With no
+  // listener that's an uncaught exception that kills the process; the pool
+  // has already discarded the client, so logging is all that's needed.
+  pgPool.on('error', (err) => {
+    console.warn('[db] idle Postgres connection dropped:', err.message)
+  })
   return drizzlePg(pgPool, { schema })
 }
 
