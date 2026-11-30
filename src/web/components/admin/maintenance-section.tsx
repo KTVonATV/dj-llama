@@ -32,7 +32,7 @@ export function MaintenanceSection() {
       }
       action={
         <Button size="sm" variant="outline" onClick={handleRetry} disabled={running}>
-          {running ? 'Resetting...' : 'Retry images'}
+          {running ? 'Resetting...' : 'Retry Images'}
         </Button>
       }
     />

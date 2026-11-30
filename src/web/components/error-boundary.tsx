@@ -25,7 +25,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <p className="text-sm text-muted">{this.state.error.message}</p>
           <div className="flex justify-center gap-3">
             <Button variant="outline" onClick={() => this.setState({ error: null })}>
-              Try again
+              Try Again
             </Button>
             <Button onClick={() => window.location.assign('/')}>Go Home</Button>
           </div>

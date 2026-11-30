@@ -89,7 +89,7 @@ function StepLidarr({
           onChange={(e) => onFormChange({ ...form, skipTlsVerify: e.target.checked })}
           className="rounded border-border"
         />
-        Skip TLS verification
+        Skip TLS Verification
       </label>
       <Field label="API Key" id="lidarr-apikey">
         <Input
@@ -127,9 +127,9 @@ function StepAi({
   const needsBaseUrl = form.provider === 'ollama' || form.provider === 'openai-compatible'
 
   const apiKeyLinks: Record<string, { url: string; label: string }> = {
-    anthropic: { url: 'https://console.anthropic.com/settings/keys', label: 'Get API key' },
-    openai: { url: 'https://platform.openai.com/api-keys', label: 'Get API key' },
-    gemini: { url: 'https://aistudio.google.com/app/apikey', label: 'Get API key' },
+    anthropic: { url: 'https://console.anthropic.com/settings/keys', label: 'Get API Key' },
+    openai: { url: 'https://platform.openai.com/api-keys', label: 'Get API Key' },
+    gemini: { url: 'https://aistudio.google.com/app/apikey', label: 'Get API Key' },
   }
 
   const link = apiKeyLinks[form.provider]
@@ -231,7 +231,7 @@ function StepAi({
         onClick={onSkip}
         className="w-full text-sm text-muted hover:text-text text-center"
       >
-        Skip for now
+        Skip for Now
       </button>
     </div>
   )
@@ -255,7 +255,7 @@ function StepDone({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-text">Ready to go</h2>
+        <h2 className="text-xl font-semibold text-text">Ready to Go</h2>
         <p className="text-sm text-muted mt-1">Here's what you've configured:</p>
         <p className="text-xs text-muted mt-2">
           Personal listening sources are connected per user from Settings after setup.

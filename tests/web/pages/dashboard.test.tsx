@@ -274,7 +274,7 @@ describe('Dashboard', () => {
     await screen.findByText('Sigur Ros')
 
     fireEvent.click(screen.getByLabelText('Monitoring options'))
-    fireEvent.click(screen.getByText('Popular albums'))
+    fireEvent.click(screen.getByText('Popular Albums'))
 
     await waitFor(() => {
       expect(mockApproveRecommendation).toHaveBeenCalledWith(1, { monitorOption: 'popular' })

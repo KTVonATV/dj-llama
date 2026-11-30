@@ -113,7 +113,7 @@ export function SeasonalTrackEditor({
 
       <div>
         <p className="text-micro font-semibold uppercase tracking-wide text-muted mb-1.5">
-          Suggested replacements
+          Suggested Replacements
         </p>
         {suggestionsQuery.isLoading ? (
           <p className="text-xs text-muted py-1 flex items-center gap-1.5">

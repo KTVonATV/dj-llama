@@ -127,7 +127,7 @@ export function MigrateBackendSection() {
           htmlFor="migrate-postgres-dsn"
           className="block text-xs font-medium text-muted mb-1.5"
         >
-          PostgreSQL connection URL
+          PostgreSQL Connection URL
         </label>
         <Input
           id="migrate-postgres-dsn"
@@ -174,7 +174,7 @@ export function MigrateBackendSection() {
           onClick={handleTest}
           disabled={!validUrl || testing || migrating}
         >
-          {testing ? 'Testing...' : 'Test connection'}
+          {testing ? 'Testing...' : 'Test Connection'}
         </Button>
         <Button
           size="sm"

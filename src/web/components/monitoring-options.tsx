@@ -31,22 +31,22 @@ export function MonitoringOptions({
   }> = [
     {
       value: 'all',
-      label: 'All albums',
+      label: 'All Albums',
       description: 'Monitor and search for all albums',
     },
     {
       value: 'new',
-      label: 'Future releases only',
+      label: 'Future Releases Only',
       description: 'Only monitor new releases going forward',
     },
     {
       value: 'selected',
-      label: 'Selected albums',
+      label: 'Selected Albums',
       description: 'Choose which albums to monitor',
     },
     {
       value: 'popular',
-      label: 'Popular albums',
+      label: 'Popular Albums',
       description: popularAvailable
         ? 'Monitor the top 3 album releases'
         : 'Popular albums unavailable',

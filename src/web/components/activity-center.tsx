@@ -167,7 +167,7 @@ function JobRow({
               onClick={onNavigate}
               className="text-xs font-medium text-accent hover:underline"
             >
-              View results →
+              View Results →
             </Link>
           )}
         </div>

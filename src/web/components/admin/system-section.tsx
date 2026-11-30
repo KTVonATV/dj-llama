@@ -30,7 +30,7 @@ export function SystemSection({ info }: { info: SystemInfo | undefined }) {
           <span className="block text-xs text-approve">Up to date</span>
         )}
       </Fact>
-      <Fact label="Safety snapshot">
+      <Fact label="Safety Snapshot">
         {info.lastAutoBackup ? formatDateTime(info.lastAutoBackup.createdAt) : 'None yet'}
         <span className="block text-xs text-muted">Saved automatically before each update</span>
       </Fact>

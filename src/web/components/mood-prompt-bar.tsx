@@ -192,7 +192,7 @@ export function MoodPromptBar({
       </form>
       {libraryMatches && libraryMatches.length > 0 && (
         <div className="mt-3">
-          <p className="text-xs font-medium text-muted mb-1.5">Already in your library</p>
+          <p className="text-xs font-medium text-muted mb-1.5">Already in Your Library</p>
           <ul className="flex flex-wrap gap-1.5">
             {libraryMatches.map((a) => (
               <li key={a.mbid ?? a.name}>
@@ -223,7 +223,7 @@ export function MoodPromptBar({
         <div className="mt-3">
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-sm font-medium text-text flex items-center gap-2">
-              Mood results ({results.length})
+              Mood Results ({results.length})
               {loading && (
                 <span className="flex items-center gap-1.5 text-xs font-normal text-muted">
                   <span className="inline-block h-2 w-2 rounded-full bg-accent animate-pulse" />
@@ -301,7 +301,7 @@ export function MoodPromptBar({
                     <div className="shrink-0">
                       {r.alreadyOwned ? (
                         <span className="text-micro text-muted px-2 py-1 bg-bg border border-border rounded">
-                          Already in your library
+                          Already in Your Library
                         </span>
                       ) : existingArtistNames.has(r.artistName.toLowerCase()) ? (
                         <span className="text-micro text-muted px-2 py-1 bg-bg border border-border rounded">

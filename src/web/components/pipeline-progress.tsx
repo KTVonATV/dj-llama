@@ -185,7 +185,7 @@ export function PipelineProgress({
     <div className="bg-surface border border-border rounded-lg p-4 space-y-3">
       {isFirstScan && stage !== 'complete' && (
         <div className="space-y-1">
-          <p className="text-sm font-medium text-text">Running your first scan</p>
+          <p className="text-sm font-medium text-text">Running Your First Scan</p>
           <p className="text-xs text-muted">
             DJ Llama is analyzing your music taste and finding artists you might like. This usually
             takes 2-5 minutes on the first run.

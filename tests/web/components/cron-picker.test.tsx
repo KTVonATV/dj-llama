@@ -24,14 +24,14 @@ describe('CronPicker', () => {
   it('keeps the time when switching repeat mode', () => {
     const onChange = vi.fn()
     render(<CronPicker value="30 7 * * *" onChange={onChange} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Certain days' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Certain Days' }))
     expect(onChange).toHaveBeenLastCalledWith('30 7 * * 1')
   })
 
   it('switches to every-few-hours', () => {
     const onChange = vi.fn()
     render(<CronPicker value="0 6 * * *" onChange={onChange} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Every few hours' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Every Few Hours' }))
     expect(onChange).toHaveBeenLastCalledWith('0 */6 * * *')
   })
 

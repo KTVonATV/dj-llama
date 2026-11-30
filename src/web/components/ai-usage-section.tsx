@@ -9,13 +9,13 @@ import { Input } from './ui/input'
 import { Skeleton } from './ui/skeleton'
 
 const FEATURE_LABEL: Record<string, string> = {
-  pipeline_artists: 'Scans: artists',
-  pipeline_tracks: 'Scans: tracks',
-  quick_discover: 'Quick discover',
-  album_resolve: 'Album matching',
-  mood: 'Mood search',
+  pipeline_artists: 'Scans: Artists',
+  pipeline_tracks: 'Scans: Tracks',
+  quick_discover: 'Quick Discover',
+  album_resolve: 'Album Matching',
+  mood: 'Mood Search',
   playlist: 'Playlists',
-  taste_title: 'Taste profile',
+  taste_title: 'Taste Profile',
   embedding: 'Embeddings',
   other: 'Other',
 }
@@ -129,7 +129,7 @@ function BudgetMeter({ month }: { month: AiUsageReport['month'] }) {
           </div>
         ) : (
           <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-            {budget ? 'Change budget' : 'Set budget'}
+            {budget ? 'Change Budget' : 'Set Budget'}
           </Button>
         )}
       </div>
@@ -162,14 +162,14 @@ function Totals({ data }: { data: AiUsageReport }) {
   const cacheShare = t.inputTokens > 0 ? t.cachedTokens / t.inputTokens : 0
   return (
     <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-      <Stat label={`Last ${data.days} days`} value={usd(t.costUsd)} />
-      <Stat label="AI calls" value={compact(t.calls)} />
+      <Stat label={`Last ${data.days} Days`} value={usd(t.costUsd)} />
+      <Stat label="AI Calls" value={compact(t.calls)} />
       <Stat
-        label="Tokens in / out"
+        label="Tokens In / Out"
         value={`${compact(t.inputTokens)} / ${compact(t.outputTokens)}`}
       />
-      <Stat label="From prompt cache" value={`${Math.round(cacheShare * 100)}%`} />
-      {t.batchSavingsUsd > 0 && <Stat label="Saved by batch mode" value={usd(t.batchSavingsUsd)} />}
+      <Stat label="From Prompt Cache" value={`${Math.round(cacheShare * 100)}%`} />
+      {t.batchSavingsUsd > 0 && <Stat label="Saved by Batch Mode" value={usd(t.batchSavingsUsd)} />}
       {t.unpricedCalls > 0 && (
         <p className="col-span-full text-muted">
           {t.unpricedCalls} call{t.unpricedCalls === 1 ? '' : 's'} used a model with no known price,
@@ -210,7 +210,7 @@ function DailySpend({ days, windowDays }: { days: AiUsageReport['byDay']; window
   return (
     <div>
       <div className="flex items-baseline justify-between mb-2">
-        <p className="text-xs font-medium text-muted">Spend per day</p>
+        <p className="text-xs font-medium text-muted">Spend per Day</p>
         <p className="text-xs text-text tabular-nums min-h-4" aria-live="polite">
           {active
             ? `${formatShortDate(`${active.day}T12:00:00Z`)}: ${usd(active.costUsd)} · ${active.calls} call${active.calls === 1 ? '' : 's'}`
@@ -249,7 +249,7 @@ function FeatureBreakdown({ rows }: { rows: AiUsageReport['byFeature'] }) {
   const max = Math.max(...rows.map((r) => r.costUsd), 0.0001)
   return (
     <div>
-      <p className="text-xs font-medium text-muted mb-2">By feature</p>
+      <p className="text-xs font-medium text-muted mb-2">By Feature</p>
       <ul className="space-y-2">
         {rows.map((r) => (
           <li key={r.feature}>
@@ -294,7 +294,7 @@ function BatchModeToggle({ enabled }: { enabled: boolean }) {
   return (
     <div className="flex items-start justify-between gap-4 pt-4 border-t border-border">
       <div>
-        <p className="text-sm text-text">Cheaper scheduled scans</p>
+        <p className="text-sm text-text">Cheaper Scheduled Scans</p>
         <p className="text-xs text-muted">
           Scheduled scans send their AI requests through the provider's batch API at about half
           price. Results take minutes to hours, so new picks land later. Scans you start yourself
@@ -305,7 +305,7 @@ function BatchModeToggle({ enabled }: { enabled: boolean }) {
       <Toggle
         checked={enabled}
         onChange={change}
-        label="Cheaper scheduled scans"
+        label="Cheaper Scheduled Scans"
         disabled={saving}
       />
     </div>

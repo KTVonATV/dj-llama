@@ -216,7 +216,7 @@ export function AlbumPicker({
           >
             {selected.size === 0
               ? 'Monitor'
-              : (selected.size === 1 ? 'Monitor {0} album' : 'Monitor {0} albums').replace(
+              : (selected.size === 1 ? 'Monitor {0} Album' : 'Monitor {0} Albums').replace(
                   '{0}',
                   String(selected.size),
                 )}

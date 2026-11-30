@@ -155,7 +155,7 @@ function ListEmptyState({
           Connect Plex in Settings so DJ Llama can learn what you listen to.
         </p>
         <Link to="/settings" className="text-xs text-accent underline inline-block">
-          Connect an account
+          Connect an Account
         </Link>
       </div>
     )

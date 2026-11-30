@@ -320,7 +320,7 @@ describe('DiscoverPage', () => {
 
     fireEvent.click(screen.getByLabelText('Monitoring options'))
 
-    expect(screen.getByText('Popular albums')).toBeInTheDocument()
+    expect(screen.getByText('Popular Albums')).toBeInTheDocument()
   })
 
   it('clears all pending recommendations in bounded batches', async () => {

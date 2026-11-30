@@ -16,7 +16,7 @@ export function AdministrationTab() {
       </CollapsibleCard>
 
       <CollapsibleCard
-        title="Backup & restore"
+        title="Backup & Restore"
         subtitle="Keep a copy of your data, or bring one back."
       >
         <BackupSection />

@@ -221,7 +221,7 @@ describe('LibraryReconciliationPage', () => {
 
     renderWithQuery(<LibraryReconciliationPage />)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Ignore forever' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Ignore Forever' }))
 
     await waitFor(() => {
       expect(mockSaveLibraryOverride).toHaveBeenCalledWith({

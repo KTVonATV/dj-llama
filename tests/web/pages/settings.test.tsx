@@ -374,7 +374,7 @@ describe('SettingsPage', () => {
     // AI card starts collapsed -- expand it before its fields render
     fireEvent.click(await screen.findByLabelText('Expand AI Provider'))
 
-    expect(await screen.findByText('Fully local')).toBeInTheDocument()
+    expect(await screen.findByText('Fully Local')).toBeInTheDocument()
     expect(screen.getByText('Discovery prompts stay on your server.')).toBeInTheDocument()
   })
 
@@ -389,7 +389,7 @@ describe('SettingsPage', () => {
     // AI card starts collapsed -- expand it before its fields render
     fireEvent.click(await screen.findByLabelText('Expand AI Provider'))
 
-    expect(await screen.findByText('Data leaves your server')).toBeInTheDocument()
+    expect(await screen.findByText('Data Leaves Your Server')).toBeInTheDocument()
     expect(
       screen.getByText(/Discovery prompts are sent to your chosen provider/),
     ).toBeInTheDocument()
@@ -448,7 +448,7 @@ describe('SettingsPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Strict' }))
     fireEvent.click(screen.getByRole('switch', { name: 'Enable auto-request' }))
     fireEvent.click(screen.getByRole('button', { name: 'Very Confident' }))
-    fireEvent.change(screen.getByLabelText('Hide rejected artists for'), {
+    fireEvent.change(screen.getByLabelText('Hide Rejected Artists For'), {
       target: { value: '30' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -480,7 +480,7 @@ describe('SettingsPage', () => {
     setupMocks()
     renderWithQuery(<SettingsPage />, ['/settings?tab=discovery'])
 
-    fireEvent.click(await screen.findByRole('switch', { name: 'Mix in your library' }))
+    fireEvent.click(await screen.findByRole('switch', { name: 'Mix In Your Library' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => {
@@ -496,11 +496,11 @@ describe('SettingsPage', () => {
     renderWithQuery(<SettingsPage />)
 
     fireEvent.click(await screen.findByRole('button', { name: /Artwork & Metadata/ }))
-    fireEvent.change(screen.getByLabelText('Fanart.tv API key (optional)'), {
+    fireEvent.change(screen.getByLabelText('Fanart.tv API Key (Optional)'), {
       target: { value: 'fanart-key' },
     })
     fireEvent.click(screen.getByRole('switch', { name: 'Wikidata Enrichment' }))
-    const card = screen.getByLabelText('Fanart.tv API key (optional)').closest('.rounded-lg')
+    const card = screen.getByLabelText('Fanart.tv API Key (Optional)').closest('.rounded-lg')
     fireEvent.click(within(card as HTMLElement).getByRole('button', { name: 'Save' }))
 
     await waitFor(() => {
@@ -520,10 +520,10 @@ describe('SettingsPage', () => {
     await openTab('Schedule')
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Every day' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Certain days' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Every Day' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Certain Days' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Monthly' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Every few hours' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Every Few Hours' })).toBeInTheDocument()
     })
   })
 
@@ -586,7 +586,7 @@ describe('SettingsPage', () => {
       expect(screen.getByText('2 things need attention')).toBeInTheDocument()
       expect(screen.getByText('1 of 10 refreshes failed in the last day')).toBeInTheDocument()
       expect(screen.getByText('Plex timed out')).toBeInTheDocument()
-      expect(screen.getByText('Plex listening history')).toBeInTheDocument()
+      expect(screen.getByText('Plex Listening History')).toBeInTheDocument()
       expect(screen.getByText('Suggested 12 artists')).toBeInTheDocument()
       expect(screen.getByText('No listening history returned')).toBeInTheDocument()
     })
@@ -650,7 +650,7 @@ describe('SettingsPage', () => {
     // Notifications card starts collapsed -- expand it before its body renders
     fireEvent.click(await screen.findByLabelText('Expand Notifications'))
 
-    const addButton = await screen.findByText('Add channel')
+    const addButton = await screen.findByText('Add Channel')
     const card = addButton.closest('.rounded-lg') as HTMLElement
     expect(card).toBeTruthy()
 
@@ -716,7 +716,7 @@ describe('SettingsPage', () => {
     // Notifications card starts collapsed -- expand it before its body renders
     fireEvent.click(await screen.findByLabelText('Expand Notifications'))
 
-    const addButton = await screen.findByText('Add channel')
+    const addButton = await screen.findByText('Add Channel')
     const card = addButton.closest('.rounded-lg') as HTMLElement
 
     // The masked secret shows an empty input with a keep placeholder.
@@ -773,7 +773,7 @@ describe('SettingsPage', () => {
     fireEvent.click(screen.getByLabelText('Expand Lidarr'))
     expect(screen.getByText('Only admins can modify global settings.')).toBeInTheDocument()
     expect(screen.queryByLabelText('URL')).toBeNull()
-    expect(screen.queryByText('Add channel')).toBeNull()
+    expect(screen.queryByText('Add Channel')).toBeNull()
   })
 
   it('snaps stale global Lidarr default profile ids before saving', async () => {

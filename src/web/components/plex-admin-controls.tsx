@@ -309,7 +309,7 @@ function ChangeServerSection({ onChanged }: { onChanged: () => void }) {
         disabled={status === 'waiting'}
         onClick={() => setConfirming(true)}
       >
-        {status === 'waiting' ? 'Waiting for Plex...' : 'Change server'}
+        {status === 'waiting' ? 'Waiting for Plex...' : 'Change Server'}
       </Button>
       {status === 'waiting' && (
         <p className="text-xs text-muted">Finish signing in in the Plex tab that just opened.</p>

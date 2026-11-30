@@ -433,7 +433,7 @@ function ChannelFields({
     case 'apprise':
       return (
         <div className="space-y-3">
-          <Field label="Apprise API endpoint" id={`ch-${channel.id}-endpoint`}>
+          <Field label="Apprise API Endpoint" id={`ch-${channel.id}-endpoint`}>
             <Input
               id={`ch-${channel.id}-endpoint`}
               type="url"
@@ -457,7 +457,7 @@ function ChannelFields({
     case 'pushover':
       return (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="API token" id={`ch-${channel.id}-token`}>
+          <Field label="API Token" id={`ch-${channel.id}-token`}>
             <Input
               id={`ch-${channel.id}-token`}
               type="password"
@@ -484,10 +484,10 @@ function ChannelFields({
               }
             >
               <option value="">—</option>
-              <option value="-2">Lowest (no notification)</option>
+              <option value="-2">Lowest (No Notification)</option>
               <option value="-1">Low (quiet)</option>
               <option value="0">Normal</option>
-              <option value="1">High (bypasses quiet hours)</option>
+              <option value="1">High (Bypasses Quiet Hours)</option>
             </Select>
           </Field>
         </div>
@@ -688,19 +688,19 @@ function NotificationChannelsCard({
           variant="outline"
           onClick={() => setChannels((prev) => [...prev, makeChannel(addType)])}
         >
-          Add channel
+          Add Channel
         </Button>
       </div>
 
       <div className="space-y-3 border-t border-border pt-3">
         <SettingRow
-          label="Send a periodic digest"
+          label="Send a Periodic Digest"
           help="Send a periodic summary of recent activity to your webhook, on the schedule below."
         >
           <Toggle
             checked={digestEnabled}
             onChange={setDigestEnabled}
-            label="Send a periodic digest"
+            label="Send a Periodic Digest"
           />
         </SettingRow>
         {digestEnabled && <CronPicker value={digestCron} onChange={setDigestCron} />}
@@ -927,7 +927,7 @@ function ArtworkCardInner({
           </Field>
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="Fanart.tv API key (optional)" id="fanart-api-key">
+          <Field label="Fanart.tv API Key (Optional)" id="fanart-api-key">
             <Input
               id="fanart-api-key"
               type="password"
@@ -1293,13 +1293,13 @@ function ConnectionsTab({ settings, onSaved }: { settings: Settings; onSaved: ()
                 </p>
               </Field>
               <SettingRow
-                label="Skip TLS certificate verification"
+                label="Skip TLS Certificate Verification"
                 help="Only enable this if Lidarr uses a self-signed certificate you trust. Disables certificate validation for requests to Lidarr."
               >
                 <Toggle
                   checked={skipTlsVerify}
                   onChange={setSkipTlsVerify}
-                  label="Skip TLS certificate verification"
+                  label="Skip TLS Certificate Verification"
                 />
               </SettingRow>
               <div className="flex items-center justify-end gap-2 pt-1">
@@ -1542,7 +1542,7 @@ function ConnectionsTab({ settings, onSaved }: { settings: Settings; onSaved: ()
                       variant={local ? 'success' : 'info'}
                       className="self-start whitespace-nowrap"
                     >
-                      {local ? 'Fully local' : 'Data leaves your server'}
+                      {local ? 'Fully Local' : 'Data Leaves Your Server'}
                     </Badge>
                     <p className="text-xs text-muted">
                       {local
@@ -1890,23 +1890,23 @@ function DiscoveryTabInner({
       >
         <div className="divide-y divide-border">
           <SettingRow
-            label="Plex listening history"
+            label="Plex Listening History"
             help="Find artists similar to what you actually play."
           >
             <Toggle
               checked={plexHistoryEnabled}
               onChange={setPlexHistoryEnabled}
-              label="Plex listening history"
+              label="Plex Listening History"
             />
           </SettingRow>
           <SettingRow
-            label="Mix in your library"
+            label="Mix In Your Library"
             help="Also seed discovery from artists you already own, not just what you listen to."
           >
-            <Toggle checked={libraryMix} onChange={setLibraryMix} label="Mix in your library" />
+            <Toggle checked={libraryMix} onChange={setLibraryMix} label="Mix In Your Library" />
           </SettingRow>
           <SettingRow
-            label="Learn from what you keep playing"
+            label="Learn From What You Keep Playing"
             help={
               outcomes?.learned
                 ? `Rank picks by what predicted your keepers, fitted from ${outcomes.learned.samples} past picks.`
@@ -1916,11 +1916,11 @@ function DiscoveryTabInner({
             <Toggle
               checked={autoTuneWeights}
               onChange={setAutoTuneWeights}
-              label="Learn from what you keep playing"
+              label="Learn From What You Keep Playing"
             />
           </SettingRow>
           <SettingRow
-            label="Hide rejected artists for"
+            label="Hide Rejected Artists For"
             help="Once you reject an artist, they won't be suggested again for this long."
             htmlFor="rejection-cooldown"
           >
@@ -1953,25 +1953,25 @@ function DiscoveryTabInner({
         }
       >
         <div className={`divide-y divide-border ${autoApproveEnabled ? '' : 'opacity-50'}`}>
-          <SettingRow label="Only when DJ Llama is">
+          <SettingRow label="Only When DJ Llama Is">
             <Segmented
-              label="Only when DJ Llama is"
+              label="Only When DJ Llama Is"
               options={AUTO_APPROVE_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
               value={autoApproveThreshold}
               onChange={setAutoApproveThreshold}
               stretch
             />
           </SettingRow>
-          <SettingRow label="Monitor mode" htmlFor="auto-approve-monitor">
+          <SettingRow label="Monitor Mode" htmlFor="auto-approve-monitor">
             <Select
               id="auto-approve-monitor"
               value={autoApproveMonitorOption}
               onChange={(e) => setAutoApproveMonitorOption(e.target.value)}
               className="sm:w-auto"
             >
-              <option value="recommended">Just the recommended album</option>
-              <option value="all">Whole artist: all albums</option>
-              <option value="new">Whole artist: future releases only</option>
+              <option value="recommended">Just the Recommended Album</option>
+              <option value="all">Whole Artist: All Albums</option>
+              <option value="new">Whole Artist: Future Releases Only</option>
             </Select>
           </SettingRow>
         </div>
@@ -2046,7 +2046,7 @@ function ScheduleTab({ settings }: { settings: Settings }) {
           >
             {librarySyncOptions(librarySyncIntervalHours).map((h) => (
               <option key={h} value={String(h)}>
-                {h === 1 ? 'Every hour' : h === 24 ? 'Once a day' : `Every ${h} hours`}
+                {h === 1 ? 'Every Hour' : h === 24 ? 'Once a Day' : `Every ${h} hours`}
               </option>
             ))}
           </Select>

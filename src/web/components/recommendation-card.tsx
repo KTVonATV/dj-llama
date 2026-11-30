@@ -480,7 +480,7 @@ function TopTracks({ artistId, albumTitle }: { artistId: number; albumTitle?: st
     return (
       <div className="space-y-2 mt-3">
         <div className="text-xs font-medium text-muted">
-          {albumTitle ? 'Top Tracks (this album)' : 'Top Tracks'}
+          {albumTitle ? 'Top Tracks (This Album)' : 'Top Tracks'}
         </div>
         {[1, 2, 3].map((i) => (
           <div key={i} className="h-4 bg-surface rounded animate-pulse w-3/4" />

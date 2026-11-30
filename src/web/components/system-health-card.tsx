@@ -6,10 +6,10 @@ import { formatRelativeTime } from '../lib/format-time'
 type Tone = 'ok' | 'warning' | 'failing' | 'idle'
 
 const SOURCE_LABELS: Record<string, string> = {
-  ai: 'AI suggestions',
-  plex: 'Plex listening history',
-  lastfm: 'Last.fm similar tracks',
-  listenbrainz: 'ListenBrainz similar tracks',
+  ai: 'AI Suggestions',
+  plex: 'Plex Listening History',
+  lastfm: 'Last.fm Similar Tracks',
+  listenbrainz: 'ListenBrainz Similar Tracks',
   deezer: 'Deezer',
   spotify: 'Spotify',
 }
@@ -156,7 +156,7 @@ export function SystemHealthCard({ embedded = false }: { embedded?: boolean }) {
 
       <section aria-labelledby="health-jobs">
         <h3 id="health-jobs" className="px-1 mb-2 text-sm font-semibold text-text">
-          Background jobs
+          Background Jobs
         </h3>
         <ul className="rounded-lg border border-border bg-surface divide-y divide-border">
           <Row
@@ -168,14 +168,14 @@ export function SystemHealthCard({ embedded = false }: { embedded?: boolean }) {
           />
           <Row
             tone={toneOf(playlists.status)}
-            title="Playlist refreshes"
+            title="Playlist Refreshes"
             detail={playlistDetail}
             problem={playlists.status !== 'ok' ? playlists.lastProblem?.error : null}
             running={playlists.running}
           />
           <Row
             tone={toneOf(librarySync.status)}
-            title="Library sync"
+            title="Library Sync"
             detail={lastLine(librarySync, 'synced')}
             problem={librarySync.lastProblem?.error}
             running={librarySync.running}
@@ -186,7 +186,7 @@ export function SystemHealthCard({ embedded = false }: { embedded?: boolean }) {
       {sources.length > 0 && (
         <section aria-labelledby="health-sources">
           <h3 id="health-sources" className="px-1 text-sm font-semibold text-text">
-            Discovery sources
+            Discovery Sources
           </h3>
           <p className="px-1 mb-2 text-xs text-muted">What the last discovery run drew on.</p>
           <ul className="rounded-lg border border-border bg-surface divide-y divide-border">

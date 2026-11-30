@@ -52,7 +52,7 @@ export function LibraryFirstSyncBanner() {
         <X size={14} />
       </button>
       <div className="pr-6 space-y-1">
-        <div className="text-sm font-semibold text-text">Building your library catalog</div>
+        <div className="text-sm font-semibold text-text">Building Your Library Catalog</div>
         <div className="text-sm text-muted">
           DJ Llama is matching your library against MusicBrainz. The MusicBrainz rate limit allows
           roughly 60 artists per minute, so a 5,000-artist library takes around 80 minutes to fully

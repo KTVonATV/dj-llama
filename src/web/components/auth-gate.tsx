@@ -242,7 +242,7 @@ function NoMusicAccessScreen({ onRecheck }: { onRecheck: () => Promise<void> }) 
         </CardHeader>
         <CardContent className="space-y-2">
           <Button type="button" className="w-full" disabled={checking} onClick={handleRecheck}>
-            {checking ? 'Checking...' : 'Check again'}
+            {checking ? 'Checking...' : 'Check Again'}
           </Button>
           <Button type="button" variant="outline" className="w-full" onClick={handleLogout}>
             Log out

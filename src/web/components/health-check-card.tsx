@@ -122,7 +122,7 @@ export function HealthCheckCard({ check, onFix, fixing, lidarrBaseUrl }: Props) 
           className="text-xs text-accent underline text-left w-fit"
           onClick={() => setExpanded((v) => !v)}
         >
-          {expanded ? 'Show less' : `Show all ${check.count}`}
+          {expanded ? 'Show Less' : `Show All ${check.count}`}
         </button>
       )}
 

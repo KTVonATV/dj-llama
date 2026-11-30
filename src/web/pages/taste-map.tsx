@@ -11,7 +11,7 @@ import { cn } from '../lib/utils'
 // Kind is the color (three validated slots -- a scatter can't carry more and
 // stay distinguishable); shape repeats it so color is never the only cue.
 const KINDS: Array<{ kind: TasteMapPoint['kind']; label: string; color: string }> = [
-  { kind: 'owned', label: 'In your library', color: 'var(--color-viz-1)' },
+  { kind: 'owned', label: 'In Your Library', color: 'var(--color-viz-1)' },
   { kind: 'recommended', label: 'Recommended', color: 'var(--color-viz-2)' },
   { kind: 'keeper', label: 'Keepers', color: 'var(--color-viz-3)' },
 ]
@@ -210,7 +210,7 @@ export function TasteMapPage() {
           </p>
           {me?.isAdmin && (
             <Button size="sm" onClick={() => refresh.mutate()} disabled={refresh.isPending}>
-              {refresh.isPending ? 'Starting...' : 'Build it now'}
+              {refresh.isPending ? 'Starting...' : 'Build It Now'}
             </Button>
           )}
         </div>
@@ -256,7 +256,7 @@ export function TasteMapPage() {
             </ul>
             {data.map && data.map.genres.length > 0 && (
               <fieldset className="flex flex-wrap gap-1.5">
-                <legend className="sr-only">Highlight a genre</legend>
+                <legend className="sr-only">Highlight a Genre</legend>
                 {data.map.genres.map((g) => (
                   <button
                     key={g}

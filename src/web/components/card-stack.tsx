@@ -161,10 +161,10 @@ function StackCard({
             <button
               type="button"
               onClick={onDetail}
-              aria-label="View details"
+              aria-label="View Details"
               className="flex-1 py-2.5 rounded-xl bg-surface border border-border text-muted hover:text-text transition-colors text-sm font-medium"
             >
-              View details
+              View Details
             </button>
           )}
         </div>
@@ -279,7 +279,7 @@ export function CardStack({ recommendations, onApprove, onReject, onDetail }: Ca
           </svg>
         </div>
         <div>
-          <p className="text-text font-medium">No more recommendations</p>
+          <p className="text-text font-medium">No More Recommendations</p>
           <p className="text-xs text-muted mt-1">Run a scan to discover more artists</p>
         </div>
       </div>

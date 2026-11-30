@@ -91,6 +91,6 @@ describe('TodaysPick', () => {
 
     fireEvent.click(screen.getByLabelText('Monitoring options'))
 
-    expect(screen.getByText('Popular albums')).toBeInTheDocument()
+    expect(screen.getByText('Popular Albums')).toBeInTheDocument()
   })
 })

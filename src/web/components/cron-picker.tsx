@@ -31,10 +31,10 @@ type Draft = {
 }
 
 const KINDS: { value: Exclude<ScheduleKind, 'custom'>; label: string }[] = [
-  { value: 'daily', label: 'Every day' },
-  { value: 'weekly', label: 'Certain days' },
+  { value: 'daily', label: 'Every Day' },
+  { value: 'weekly', label: 'Certain Days' },
   { value: 'monthly', label: 'Monthly' },
-  { value: 'hourly', label: 'Every few hours' },
+  { value: 'hourly', label: 'Every Few Hours' },
 ]
 
 const DAY_SHORTCUTS = [
@@ -215,7 +215,7 @@ export function CronPicker({ value, onChange }: CronPickerProps) {
       {draft.kind === 'hourly' && (
         <div>
           <label htmlFor={`${id}-hours`} className="block text-xs font-medium text-muted mb-1.5">
-            How often
+            How Often
           </label>
           <Select
             id={`${id}-hours`}
@@ -225,7 +225,7 @@ export function CronPicker({ value, onChange }: CronPickerProps) {
           >
             {HOURLY_OPTIONS.map((h) => (
               <option key={h} value={h}>
-                {h === 1 ? 'Every hour' : `Every ${h} hours`}
+                {h === 1 ? 'Every Hour' : `Every ${h} hours`}
               </option>
             ))}
           </Select>
@@ -250,7 +250,7 @@ export function CronPicker({ value, onChange }: CronPickerProps) {
       {draft.kind === 'custom' && (
         <div>
           <label htmlFor={`${id}-cron`} className="block text-xs font-medium text-muted mb-1.5">
-            Cron expression
+            Cron Expression
           </label>
           <Input
             id={`${id}-cron`}
@@ -292,7 +292,7 @@ export function CronPicker({ value, onChange }: CronPickerProps) {
         }
         className="text-xs text-muted hover:text-text underline underline-offset-2"
       >
-        {draft.kind === 'custom' ? 'Back to simple options' : 'Advanced: use a cron expression'}
+        {draft.kind === 'custom' ? 'Back to Simple Options' : 'Advanced: Use a Cron Expression'}
       </button>
     </div>
   )

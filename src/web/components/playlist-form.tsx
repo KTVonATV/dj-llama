@@ -319,7 +319,7 @@ export function PlaylistForm({ playlist, onSave, onCancel }: PlaylistFormProps) 
                   htmlFor="playlist-prompt"
                   className="block text-sm font-medium text-text mb-1"
                 >
-                  Describe your playlist
+                  Describe Your Playlist
                 </label>
                 <textarea
                   id="playlist-prompt"
@@ -341,7 +341,7 @@ export function PlaylistForm({ playlist, onSave, onCancel }: PlaylistFormProps) 
               <div className="space-y-2 border border-border rounded p-2.5">
                 {genreOptions && genreOptions.length > 0 && (
                   <div>
-                    <p className="text-xs font-medium text-muted mb-1.5">Filter by genre</p>
+                    <p className="text-xs font-medium text-muted mb-1.5">Filter by Genre</p>
                     <div className="flex flex-wrap gap-1.5">
                       {genreOptions.map((g) => {
                         const active = genreFilters.includes(g.name)
@@ -365,7 +365,7 @@ export function PlaylistForm({ playlist, onSave, onCancel }: PlaylistFormProps) 
                 )}
 
                 <div>
-                  <p className="text-xs font-medium text-muted mb-1.5">Any decade</p>
+                  <p className="text-xs font-medium text-muted mb-1.5">Any Decade</p>
                   <div className="flex flex-wrap gap-1.5">
                     {DECADE_OPTIONS.map((d) => {
                       const active = decadeFilters.includes(d)
@@ -398,7 +398,7 @@ export function PlaylistForm({ playlist, onSave, onCancel }: PlaylistFormProps) 
                       }}
                       className="rounded border-border"
                     />
-                    Exclude live versions
+                    Exclude Live Versions
                   </label>
 
                   <label className="flex items-center gap-1.5 text-xs text-text">
@@ -411,7 +411,7 @@ export function PlaylistForm({ playlist, onSave, onCancel }: PlaylistFormProps) 
                       }}
                       className="rounded border-border"
                     />
-                    Blend in my recent Plex listening history
+                    Blend In My Recent Plex Listening History
                   </label>
                 </div>
 
@@ -456,7 +456,7 @@ export function PlaylistForm({ playlist, onSave, onCancel }: PlaylistFormProps) 
 
           <div>
             <label htmlFor="playlist-size" className="block text-sm font-medium text-text mb-1">
-              Track count
+              Track Count
             </label>
             <input
               id="playlist-size"
@@ -471,7 +471,7 @@ export function PlaylistForm({ playlist, onSave, onCancel }: PlaylistFormProps) 
 
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-medium text-text">Refresh automatically</span>
+              <span className="text-sm font-medium text-text">Refresh Automatically</span>
               <Toggle
                 checked={useSchedule}
                 onChange={setUseSchedule}

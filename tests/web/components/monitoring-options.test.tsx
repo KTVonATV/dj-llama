@@ -12,11 +12,11 @@ describe('MonitoringOptions', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Monitoring options' }))
 
-    expect(screen.getByText('All albums')).toBeInTheDocument()
+    expect(screen.getByText('All Albums')).toBeInTheDocument()
     expect(screen.getByText('Monitor and search for all albums')).toBeInTheDocument()
-    expect(screen.getByText('Future releases only')).toBeInTheDocument()
+    expect(screen.getByText('Future Releases Only')).toBeInTheDocument()
     expect(screen.getByText('Only monitor new releases going forward')).toBeInTheDocument()
-    expect(screen.getByText('Selected albums')).toBeInTheDocument()
+    expect(screen.getByText('Selected Albums')).toBeInTheDocument()
     expect(screen.getByText('Choose which albums to monitor')).toBeInTheDocument()
     expect(screen.getByText('None')).toBeInTheDocument()
     expect(screen.getByText('Add unmonitored (tracking only)')).toBeInTheDocument()

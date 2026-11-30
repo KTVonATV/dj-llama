@@ -190,7 +190,7 @@ export function LibraryHealthPage({ embedded = false }: { embedded?: boolean }) 
             size={14}
             className={scanning || syncMutation.isPending ? 'animate-spin' : undefined}
           />
-          {scanning || syncMutation.isPending ? 'Syncing...' : 'Sync now'}
+          {scanning || syncMutation.isPending ? 'Syncing...' : 'Sync Now'}
         </button>
       </div>
 
@@ -200,7 +200,7 @@ export function LibraryHealthPage({ embedded = false }: { embedded?: boolean }) 
           <ChecksSkeleton />
         ) : checks.length === 0 && !scanning ? (
           <div className="bg-surface border border-border rounded-lg px-4 py-8 text-center text-muted text-sm">
-            {lastCompletedAt ? 'No problems found.' : 'Tap Sync now to check your library.'}
+            {lastCompletedAt ? 'No problems found.' : 'Tap Sync Now to check your library.'}
           </div>
         ) : checks.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

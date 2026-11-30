@@ -108,7 +108,7 @@ export function AiModelField({ id, provider, model, baseUrl, onModelChange }: Ai
             onClick={loadOllamaModels}
             disabled={!baseUrl || ollamaLoading}
           >
-            {ollamaLoading ? 'Loading...' : 'Load models'}
+            {ollamaLoading ? 'Loading...' : 'Load Models'}
           </Button>
         </div>
         {ollamaError && <p className="text-xs text-reject">{ollamaError}</p>}

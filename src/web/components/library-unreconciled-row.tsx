@@ -78,7 +78,7 @@ function UnreconciledOverrideRow({
             Pin
           </button>
           <button type="button" onClick={ignore} disabled={busy} className={BUTTON_CLASS}>
-            Ignore forever
+            Ignore Forever
           </button>
         </div>
       </div>

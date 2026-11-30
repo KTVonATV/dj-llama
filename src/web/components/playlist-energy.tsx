@@ -111,7 +111,7 @@ export function OrderToggle({
       className="flex rounded-md border border-border overflow-hidden text-xs"
       disabled={saving}
     >
-      <legend className="sr-only">Track order</legend>
+      <legend className="sr-only">Track Order</legend>
       {(
         [
           ['dj', 'DJ order'],

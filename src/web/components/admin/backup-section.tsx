@@ -100,7 +100,7 @@ export function BackupSection() {
               onClick={() => fileRef.current?.click()}
               disabled={restoring}
             >
-              {restoring ? 'Restoring...' : 'Choose file'}
+              {restoring ? 'Restoring...' : 'Choose File'}
             </Button>
           </>
         }
@@ -118,7 +118,7 @@ export function BackupSection() {
 
       {pending?.step === 'keyMismatch' && (
         <ConfirmDialog
-          title="Saved passwords won't carry over"
+          title="Saved Passwords Won't Carry Over"
           message={`This backup was made with a different encryption key, so its saved passwords and API keys can't be read here.${
             pending.fields.length ? ` You'll need to re-enter: ${pending.fields.join(', ')}.` : ''
           } Everything else restores normally.`}
