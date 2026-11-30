@@ -51,6 +51,8 @@ Your data stays on your server: one container, an embedded database by default, 
 - **AI you choose.** Anthropic, OpenAI, Gemini, Ollama, or any OpenAI-compatible endpoint, including local models.
 - **Similar-track sources.** ListenBrainz (always on) and Last.fm find tracks related to what you play; tracks both services agree on rank higher.
 - **Weighted scoring that learns.** Consensus, similarity, genre overlap, AI confidence, popularity, and your own approve/reject history all feed the score.
+- **Learns from what you keep playing.** Every Plex play is recorded, with skips detected. A month after an approved album lands, DJ Llama checks whether you kept playing it, tried it, or never played it, and tunes your genre scores (and, if you turn it on, your scoring weights) to match. The dashboard's *Did It Stick?* card shows how your picks fared.
+- **Sounds like, and a Taste Map.** With a provider that offers embeddings (Gemini, OpenAI, Ollama), artists get a *Sounds like* strip, mood search shows matching library artists instantly, and the Taste Map plots your library against your recommendations.
 - **Mood search.** *"Rainy day jazz"* or *"something like Boards of Canada but darker"* is a valid query.
 - **Review your way.** Cards, a list, or a card stack on desktop; swipe on mobile; keyboard shortcuts (`j`/`k`, `a`, `r`); an Audition queue that plays every pending preview back-to-back.
 - **Auto-approve** sends high-scoring picks to Lidarr without waiting for you.
@@ -64,14 +66,17 @@ Your data stays on your server: one container, an embedded database by default, 
 
 **Playlists, pushed to Plex**
 - **Daily Mixes** split your liked, recent, and popular tracks into genre mixes, refreshed every day from your own library.
+- **Sequenced like a DJ set.** Generated playlists flow by harmonic key, beat-matched tempo steps and an energy arc that peaks about two-thirds through, with no artist back to back. Tempo, key and energy come from a short excerpt of each track, plus Plex's own loudness, mood and (with Plex Pass) sonic analysis. Tracks you keep skipping turn up less. Any playlist can switch to shuffle.
 - **Curated playlists** (Weekly Digest, Genre Focus, Mood Mix, Rediscover) on their own schedules.
 - **Seasonal playlists** (Halloween, Christmas, Summer, and more) appear when the season starts and retire when it ends.
 - **Discover Mix**: describe a vibe and the AI picks albums from your library and approved recommendations.
-- **Import a playlist** from Spotify, Deezer, YouTube Music, or Apple Music; songs Plex already has are added, and the rest are listed as missing.
+- **Import a playlist** from Spotify, Deezer, YouTube Music, or Apple Music; songs Plex already has are added in the source's order, and the rest are listed as missing.
 
 **Running it**
 - **Multi-user through Plex.** Anyone with access to your Plex server signs in with their Plex account and gets their own queue, weights, and playlists.
-- **Notifications** via Discord or JSON webhooks, ntfy, Telegram, Pushover, or Apprise (80+ services), for finished scans and scheduled digests.
+- **Activity center.** Everything running (scans, syncs, playlist builds) shows in the header with progress, and pages refresh themselves when it lands.
+- **AI cost control.** Every AI call is metered: spend per day and by feature, with an optional monthly budget that pauses AI features once it's reached. Scheduled scans can go through Gemini or Anthropic batch APIs at about half price.
+- **Notifications** via Discord or JSON webhooks, ntfy, Telegram, Pushover, or Apprise (80+ services), for finished scans, scheduled digests and a reached AI budget.
 - **Analytics** on approval rates, genre trends, and time-to-act.
 - **Ops built in.** Backup and restore, pre-migration auto-backups, job history, system health, and an embedded-to-PostgreSQL migration tool.
 - **Export** recommendations as JSON, CSV, M3U, or XSPF.
@@ -117,7 +122,7 @@ To switch backends later, use **Settings → Administration → Migrate Database
 
 | Service | Required | Purpose |
 | --- | --- | --- |
-| **Plex** | Yes | Sign-in, listening history, library sync, playlist export |
+| **Plex** | Yes | Sign-in, listening history, library sync, playlist export. Plex Pass sonic analysis improves playlist ordering when present |
 | **AI provider** | Yes | Anthropic, OpenAI, Gemini, Ollama, or any OpenAI-compatible endpoint |
 | **Lidarr** | Optional | Requests and automatic downloads; leave it out to run discovery-only |
 | **Database** | Built in | Embedded PGlite by default, or external PostgreSQL via `DATABASE_URL` / `DB_*` |
