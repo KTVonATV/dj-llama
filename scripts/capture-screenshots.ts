@@ -16,7 +16,7 @@
  *   VIEWPORT_WIDTH=1280            # default
  *   VIEWPORT_HEIGHT=800            # default
  *   DEVICE_SCALE=2                 # default (retina-crisp PNGs)
- *   ONLY=library-sources,settings  # restrict to specific files
+ *   ONLY=search,taste-map          # restrict to specific files
  *
  * The script loads the session, applies the light/dark theme, sanitizes the DOM to remove
  * the logged-in username, email addresses, and the instance hostname from any
@@ -53,12 +53,17 @@ type PageSpec = {
   onPage?: (page: Page) => Promise<void>
 }
 
-// Expands the accordion section whose header contains `title`.
-const expand =
+// Scrolls the first heading with this exact text to the top of the viewport.
+const scrollToHeading =
   (title: string): PageSpec['onPage'] =>
   async (page) => {
-    await page.getByText(title, { exact: true }).first().click()
-    await waitForContent()
+    const heading = page.getByText(title, { exact: true }).first()
+    await heading.waitFor({ timeout: 15000 })
+    await heading.evaluate((el) => {
+      const top = el.getBoundingClientRect().top + window.scrollY - 80
+      window.scrollTo(0, Math.max(0, top))
+    })
+    await page.waitForTimeout(800)
   }
 
 // Types a query into the first search box and waits for results.
@@ -78,18 +83,30 @@ const specs: PageSpec[] = [
   { path: '/', file: 'dashboard-light.png', theme: 'light' },
   { path: '/discover', file: 'discover.png', theme: 'dark' },
   { path: '/requests', file: 'requests.png', theme: 'dark' },
-  { path: '/requests', file: 'search.png', theme: 'dark', onPage: search('Radiohead') },
   {
-    path: '/playlists',
-    file: 'curated-playlists.png',
+    path: '/requests',
+    file: 'search.png',
     theme: 'dark',
-    onPage: expand('Curated Playlists'),
+    onPage: search('Music Has the Right to Children'),
+  },
+  { path: '/playlists', file: 'playlists.png', theme: 'dark' },
+  {
+    path: '/taste-map',
+    file: 'taste-map.png',
+    theme: 'dark',
+    onPage: async (page) => {
+      await page.locator('svg[role="img"] circle').first().waitFor({ timeout: 30000 })
+      await page.waitForTimeout(1500)
+    },
   },
   { path: '/settings?tab=analytics', file: 'analytics.png', theme: 'dark' },
+  {
+    path: '/settings?tab=analytics',
+    file: 'ai-usage.png',
+    theme: 'dark',
+    onPage: scrollToHeading('AI Usage'),
+  },
   { path: '/settings?tab=library-health', file: 'library-health.png', theme: 'dark' },
-  { path: '/settings?tab=discovery', file: 'settings-discovery.png', theme: 'dark' },
-  { path: '/settings?tab=schedule', file: 'settings-schedule.png', theme: 'dark' },
-  { path: '/settings?tab=system-health', file: 'system-health.png', theme: 'dark' },
   { path: '/', file: 'mobile-dashboard.png', theme: 'dark', mobile: true },
   { path: '/discover', file: 'mobile-discover.png', theme: 'dark', mobile: true },
   { path: '/playlists', file: 'mobile-playlists.png', theme: 'dark', mobile: true },

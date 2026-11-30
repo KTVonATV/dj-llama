@@ -29,13 +29,13 @@ Your data stays on your server: one container, an embedded database by default, 
 
 | Discover | Search & request |
 | --- | --- |
-| ![Discover: pending recommendations as cards with genre tags, streaming previews, and approve/reject](docs/screenshots/discover.png) | ![Searching MusicBrainz for an artist's albums to request into Lidarr](docs/screenshots/search.png) |
+| ![Discover: pending recommendations as cards with genre tags, streaming previews, and approve/reject](docs/screenshots/discover.png) | ![Searching MusicBrainz for an album to request into Lidarr](docs/screenshots/search.png) |
 | **Playlists** | **Open requests** |
-| ![Curated playlists: Daily Mixes built from your library and scheduled AI playlists](docs/screenshots/curated-playlists.png) | ![Requested albums and their Lidarr status](docs/screenshots/requests.png) |
+| ![Playlists: Daily Mixes, curated, imported and seasonal playlists in one filterable list, each on its own schedule](docs/screenshots/playlists.png) | ![Requested albums and their Lidarr status](docs/screenshots/requests.png) |
+| **Taste Map** | **AI usage** |
+| ![Taste Map: every library artist and recommendation plotted by how they sound](docs/screenshots/taste-map.png) | ![AI usage: spend this month, spend per day, and cost by feature, with an optional budget](docs/screenshots/ai-usage.png) |
 | **Analytics** | **Library health** |
 | ![Analytics: recommendations per batch, approval rate over time, and top genres by approval rate](docs/screenshots/analytics.png) | ![Library health: monitored albums with no files and artists missing genres, each with a one-click fix](docs/screenshots/library-health.png) |
-| **Discovery settings** | **System health** |
-| ![Discovery settings: how picky to be, what to draw from, and similar-track sources](docs/screenshots/settings-discovery.png) | ![System health: background jobs, discovery sources, and job history](docs/screenshots/system-health.png) |
 
 <p align="center">
   <img src="docs/screenshots/mobile-dashboard.png" alt="Mobile dashboard" width="31%">
@@ -73,7 +73,7 @@ Your data stays on your server: one container, an embedded database by default, 
 - **Import a playlist** from Spotify, Deezer, YouTube Music, or Apple Music; songs Plex already has are added in the source's order, and the rest are listed as missing.
 
 **Running it**
-- **Multi-user through Plex.** Anyone with access to your Plex server signs in with their Plex account and gets their own queue, weights, and playlists.
+- **Multi-user through Plex.** Anyone with access to your Plex server signs in with their Plex account and gets their own queue, weights, and playlists. Their album requests wait for an admin's approval unless you mark them trusted.
 - **Activity center.** Everything running (scans, syncs, playlist builds) shows in the header with progress, and pages refresh themselves when it lands.
 - **AI cost control.** Every AI call is metered: spend per day and by feature, with an optional monthly budget that pauses AI features once it's reached. Scheduled scans can go through Gemini or Anthropic batch APIs at about half price.
 - **Notifications** via Discord or JSON webhooks, ntfy, Telegram, Pushover, or Apprise (80+ services), for finished scans, scheduled digests and a reached AI budget.
@@ -106,7 +106,7 @@ echo "DJLLAMA_ENCRYPTION_KEY=$(openssl rand -hex 32)" >> .env
 docker compose up -d
 ```
 
-To switch backends later, use **Settings → Administration → Migrate Database Backend**. It copies everything to the target and leaves the source untouched.
+To move an embedded install to PostgreSQL later, use **Settings → Administration → Move to PostgreSQL**. It copies everything to the target and leaves the embedded database untouched.
 
 **Build from source** instead of pulling the image: add `-f docker-compose.dev.yml` to either command above, plus `--build`.
 
@@ -115,7 +115,7 @@ To switch backends later, use **Settings → Administration → Migrate Database
 | Tag | What it is |
 | --- | --- |
 | `:stable` | The newest release. Recommended. |
-| `:2026.10.1` | A specific release, for pinning. |
+| `:2026.11.6` | A specific release, for pinning. |
 | `:latest` | Every commit to `main`, between releases. |
 
 ## Requirements
