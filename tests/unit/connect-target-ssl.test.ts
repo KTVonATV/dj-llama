@@ -8,6 +8,7 @@ const poolCtor = vi.fn(function (_opts: Record<string, unknown>) {
   return {
     query: vi.fn(async () => ({ rows: [] })),
     end: vi.fn(async () => {}),
+    on: vi.fn(),
   }
 })
 
@@ -47,6 +48,9 @@ describe('connectTarget postgres pool hardening', () => {
     // A dead target must fail fast instead of hanging the request indefinitely.
     expect(typeof opts.connectionTimeoutMillis).toBe('number')
     expect(opts.connectionTimeoutMillis as number).toBeGreaterThan(0)
+    // A dropped idle connection must be handled, or it crashes the process.
+    const pool = poolCtor.mock.results[0]?.value as { on: ReturnType<typeof vi.fn> }
+    expect(pool.on).toHaveBeenCalledWith('error', expect.any(Function))
   })
 
   it('uses no-verify SSL when DB_SSL_MODE=no-verify', async () => {
