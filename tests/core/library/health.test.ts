@@ -606,6 +606,7 @@ describe('unsearched-requests check', () => {
     albumTitle: 'KIARI',
     status: 'dispatched',
     artistMbid: 'offset-mbid',
+    releaseGroupMbid: 'kiari-rg',
     targetActions: { 'lidarr-1': { status: 'added', externalId: 70 } },
     createdAt: new Date('2026-11-14T00:00:00Z'),
     libraryConfirmedAt: null,
@@ -620,6 +621,9 @@ describe('unsearched-requests check', () => {
       getRootFolders: vi.fn(async () => []),
       setArtistsMonitored: vi.fn(async () => []),
       setAlbumsMonitored: vi.fn(async () => []),
+      getAlbum: vi.fn(async () => album),
+      getAlbumByForeignId: vi.fn(async () => null),
+      lookupAlbum: vi.fn(async () => []),
     }
     const service = new LibraryHealthService({
       lidarrClient: client,

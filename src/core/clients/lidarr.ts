@@ -348,6 +348,29 @@ export function createLidarrClient(url: string, apiKey: string, skipTlsVerify = 
     })
   }
 
+  // One album by Lidarr id; null only on a genuine 404 (deleted or replaced,
+  // e.g. after a MusicBrainz release-group merge). Any other failure throws,
+  // so callers can tell "gone" apart from "Lidarr too busy to answer".
+  async function getAlbum(albumId: number): Promise<LidarrAlbum | null> {
+    try {
+      const raw = await http.get<Record<string, unknown>>(`/api/v1/album/${albumId}`, {
+        timeout: METADATA_LOOKUP_TIMEOUT_MS,
+      })
+      return toLidarrAlbum(raw)
+    } catch (err) {
+      if (err instanceof HttpError && err.status === 404) return null
+      throw err
+    }
+  }
+
+  async function getAlbumByForeignId(releaseGroupMbid: string): Promise<LidarrAlbum | null> {
+    const raw = await http.get<Record<string, unknown>[]>(
+      `/api/v1/album?${new URLSearchParams({ foreignAlbumId: releaseGroupMbid })}`,
+      { timeout: METADATA_LOOKUP_TIMEOUT_MS },
+    )
+    return raw[0] ? toLidarrAlbum(raw[0]) : null
+  }
+
   async function getAlbums(artistId: number): Promise<LidarrAlbum[]> {
     // findSelectedAlbums polls this up to 6 times per add -- same
     // busy-Lidarr timeout risk as getArtists above.
@@ -535,6 +558,8 @@ export function createLidarrClient(url: string, apiKey: string, skipTlsVerify = 
     lookupAlbum,
     addArtist,
     getAlbums,
+    getAlbum,
+    getAlbumByForeignId,
     addAlbumByMbid,
     getTracks,
     getWantedMissing,

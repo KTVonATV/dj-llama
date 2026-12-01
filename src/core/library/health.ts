@@ -10,7 +10,9 @@ import type {
   LibraryStats,
 } from '@/core/library/types'
 import {
+  type AlbumLookupClient,
   isAutoRepairable,
+  lidarrAlbumLookup,
   type StuckCandidate,
   stuckInLidarrReason,
 } from '@/core/targets/lidarr-stuck'
@@ -30,7 +32,7 @@ type HealthServiceDeps = {
     getRootFolders: () => Promise<Array<{ id: number; path: string; freeSpace: number }>>
     setArtistsMonitored?: (artistIds: number[], monitored: boolean) => Promise<unknown>
     setAlbumsMonitored?: (albumIds: number[], monitored: boolean) => Promise<unknown>
-  }
+  } & Partial<AlbumLookupClient>
   // Requests DJ Llama sent to Lidarr that haven't reached the library yet --
   // feeds the unsearched-requests check. Omitted = check skipped.
   pendingRequests?: {
@@ -266,20 +268,16 @@ export class LibraryHealthService {
   private async checkUnsearchedRequests(lidarrArtists: LidarrArtist[]): Promise<HealthCheckResult> {
     const meta = CHECK_META['unsearched-requests']
     const items: HealthCheckItem[] = []
+    const { getAlbum, getAlbumByForeignId, lookupAlbum } = this.deps.lidarrClient
+    if (!getAlbum || !getAlbumByForeignId || !lookupAlbum) {
+      return { ...meta, id: 'unsearched-requests', count: 0, items: [] }
+    }
+    const lookup = lidarrAlbumLookup({ getAlbum, getAlbumByForeignId, lookupAlbum })
     const candidates = (await this.deps.pendingRequests?.list()) ?? []
     const artistsByMbid = new Map(lidarrArtists.map((a) => [a.foreignArtistId, a]))
-    const albumsCache = new Map<number, Promise<LidarrAlbum[]>>()
-    const getAlbums = (artistId: number) => {
-      let p = albumsCache.get(artistId)
-      if (!p) {
-        p = this.deps.lidarrClient.getAlbums(artistId).catch(() => [])
-        albumsCache.set(artistId, p)
-      }
-      return p
-    }
     const seenAlbums = new Set<number>()
     for (const req of candidates) {
-      const found = await stuckInLidarrReason(req, artistsByMbid, getAlbums)
+      const found = await stuckInLidarrReason(req, artistsByMbid, lookup)
       if (!found || !isAutoRepairable(found.reason) || !found.artist || !found.album) continue
       if (seenAlbums.has(found.album.id)) continue
       seenAlbums.add(found.album.id)

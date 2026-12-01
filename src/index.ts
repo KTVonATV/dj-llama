@@ -97,6 +97,7 @@ import { createLidarrTarget } from './core/targets/lidarr'
 import {
   isAutoRepairable,
   isStuckCandidate,
+  lidarrAlbumLookup,
   STUCK_REQUEST_MIN_AGE_MS,
   stuckInLidarrReason,
 } from './core/targets/lidarr-stuck'
@@ -487,6 +488,21 @@ function makeLazyLidarrClient() {
       const client = await getClient()
       if (!client) throw new Error('Lidarr not configured')
       return client.setArtistsMonitored(artistIds, monitored)
+    },
+    getAlbum: async (albumId: number) => {
+      const client = await getClient()
+      if (!client) throw new Error('Lidarr not configured')
+      return client.getAlbum(albumId)
+    },
+    getAlbumByForeignId: async (mbid: string) => {
+      const client = await getClient()
+      if (!client) throw new Error('Lidarr not configured')
+      return client.getAlbumByForeignId(mbid)
+    },
+    lookupAlbum: async (term: string) => {
+      const client = await getClient()
+      if (!client) throw new Error('Lidarr not configured')
+      return client.lookupAlbum(term)
     },
     setAlbumsMonitored: async (albumIds: number[], monitored: boolean) => {
       const client = await getClient()
@@ -1134,15 +1150,7 @@ async function autoRequestMissingPlaylistTracks(
   const knownArtistsByName = new Map(
     knownLidarrArtists.map((a) => [normalizeArtistName(a.artistName), a] as const),
   )
-  const albumsByArtistId = new Map<number, Promise<LidarrAlbum[]>>()
-  const getAlbumsMemo = (artistId: number) => {
-    let albums = albumsByArtistId.get(artistId)
-    if (!albums) {
-      albums = lidarr.getAlbums(artistId).catch(() => [])
-      albumsByArtistId.set(artistId, albums)
-    }
-    return albums
-  }
+  const stuckLookup = lidarrAlbumLookup(lidarr)
 
   // Tracks that need the AI resolution pass below instead of an MB-resolved
   // target: either MusicBrainz couldn't resolve anything usable at all
@@ -1590,7 +1598,7 @@ async function autoRequestMissingPlaylistTracks(
         autoDispatches &&
         isStuckCandidate(existing) &&
         isAutoRepairable(
-          (await stuckInLidarrReason(existing, knownArtistsByMbid, getAlbumsMemo))?.reason ??
+          (await stuckInLidarrReason(existing, knownArtistsByMbid, stuckLookup))?.reason ??
             'album_missing',
         )
       const retryable =
