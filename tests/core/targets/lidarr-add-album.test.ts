@@ -57,7 +57,10 @@ describe('createLidarrTarget().addAlbum', () => {
 
     expect(client.addArtist).toHaveBeenCalledWith('a1', 'Artist', 1, 1, 1, {
       monitorOption: 'none',
+      albumsToMonitor: [expect.any(String)],
     })
+    // A fresh artist's own post-add refresh must not leave it unmonitored.
+    expect(client.setArtistsMonitored).toHaveBeenCalledWith([42], true)
     expect(client.getAlbums).toHaveBeenCalledWith(42)
     expect(client.setAlbumsMonitored).toHaveBeenCalledWith([7], true)
     expect(client.triggerCommand).toHaveBeenCalledWith('AlbumSearch', { albumIds: [7] })
@@ -381,7 +384,8 @@ describe('createLidarrTarget().addAlbum', () => {
 
       expect(result?.success).toBe(true)
       expect(result?.externalId).toBe(7)
-      expect(client.getAlbums).toHaveBeenCalledTimes(2)
+      // two polls + the post-add monitored-state verification
+      expect(client.getAlbums).toHaveBeenCalledTimes(3)
       expect(client.setAlbumsMonitored).toHaveBeenCalledWith([7], true)
       expect(client.triggerCommand).toHaveBeenCalledWith('AlbumSearch', { albumIds: [7] })
     } finally {
@@ -415,7 +419,8 @@ describe('createLidarrTarget().addAlbum', () => {
 
       expect(result?.success).toBe(true)
       expect(result?.externalId).toBe(7)
-      expect(client.getAlbums).toHaveBeenCalledTimes(2)
+      // two polls + the post-add monitored-state verification
+      expect(client.getAlbums).toHaveBeenCalledTimes(3)
     } finally {
       vi.useRealTimers()
     }

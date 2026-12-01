@@ -1,6 +1,9 @@
 import { Hono } from 'hono'
 import { createLidarrClient } from '@/core/clients/lidarr'
+import { repairStuckLidarrRequests, STUCK_REQUEST_MIN_AGE_MS } from '@/core/targets/lidarr-stuck'
+import { throttledLidarrWrite } from '@/core/targets/lidarr-throttle'
 import { logAndSanitize } from '@/core/validation'
+import { listDispatchedUnconfirmedAlbumRequests } from '@/db/queries/requests'
 import type { AppDependencies } from '@/server'
 import { apiError } from '@/server/helpers/problem'
 import { adminGuard } from '@/server/middleware/admin-guard'
@@ -66,6 +69,30 @@ export function lidarrRoutes(deps: AppDependencies) {
       )
       return c.json(artist)
     },
+  )
+
+  // Requests recorded as sent to Lidarr that Lidarr will never grab (album or
+  // artist left unmonitored -- see core/targets/lidarr-stuck.ts). GET is a
+  // dry-run report; POST re-monitors and searches the repairable ones.
+  async function stuckRequests(dryRun: boolean) {
+    const settings = await deps.getSettings()
+    const client = await getClient()
+    const candidates = await listDispatchedUnconfirmedAlbumRequests(
+      deps.db,
+      new Date(Date.now() - STUCK_REQUEST_MIN_AGE_MS),
+    )
+    const run = () => repairStuckLidarrRequests(client, candidates, { dryRun })
+    return dryRun
+      ? run()
+      : throttledLidarrWrite(settings?.lidarrUrl as string, () => client.getCommands(), run)
+  }
+
+  router.get('/api/v1/lidarr/stuck-requests', adminGuard(deps.getUserById), async (c) =>
+    c.json(await stuckRequests(true)),
+  )
+
+  router.post('/api/v1/lidarr/stuck-requests/repair', adminGuard(deps.getUserById), async (c) =>
+    c.json(await stuckRequests(false)),
   )
 
   return router

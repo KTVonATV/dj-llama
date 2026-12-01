@@ -9,6 +9,11 @@ import type {
   LibraryHealthState,
   LibraryStats,
 } from '@/core/library/types'
+import {
+  isAutoRepairable,
+  type StuckCandidate,
+  stuckInLidarrReason,
+} from '@/core/targets/lidarr-stuck'
 import { errMsg } from '@/core/validation'
 
 // Only the fields the genre-gap check reads; callers pass full artist rows.
@@ -23,6 +28,15 @@ type HealthServiceDeps = {
     getAlbums: (artistId: number) => Promise<LidarrAlbum[]>
     triggerCommand: (name: string, body?: Record<string, unknown>) => Promise<unknown>
     getRootFolders: () => Promise<Array<{ id: number; path: string; freeSpace: number }>>
+    setArtistsMonitored?: (artistIds: number[], monitored: boolean) => Promise<unknown>
+    setAlbumsMonitored?: (albumIds: number[], monitored: boolean) => Promise<unknown>
+  }
+  // Requests DJ Llama sent to Lidarr that haven't reached the library yet --
+  // feeds the unsearched-requests check. Omitted = check skipped.
+  pendingRequests?: {
+    list: () => Promise<
+      Array<StuckCandidate & { id: number; artistName: string; albumTitle: string | null }>
+    >
   }
   artistCache: {
     getAll: () => Promise<ArtistCacheEntry[]>
@@ -58,6 +72,13 @@ const CHECK_META: Record<
     name: 'Missing Genres',
     description: 'Artists with no genres, so recommendations and genre playlists skip them.',
     severity: 'warning',
+    fixable: true,
+  },
+  'unsearched-requests': {
+    name: 'Requests Lidarr Isn’t Searching',
+    description:
+      'Requested albums Lidarr left unmonitored (or under an unmonitored artist), so it will never download them.',
+    severity: 'error',
     fixable: true,
   },
 }
@@ -106,6 +127,9 @@ export class LibraryHealthService {
       await this.checkMissingAlbums(monitoredArtists),
       this.checkGenreGaps(lidarrArtists, cachedByMbid),
     ]
+    if (this.deps.pendingRequests) {
+      results.unshift(await this.checkUnsearchedRequests(lidarrArtists))
+    }
 
     this.cachedResults = results
     const lastCompletedAt = new Date()
@@ -234,6 +258,44 @@ export class LibraryHealthService {
     return { ...meta, id: 'missing-albums', count: items.length, items }
   }
 
+  // A request recorded as sent to Lidarr whose album or artist Lidarr has
+  // since left unmonitored -- see core/targets/lidarr-stuck.ts. Confirmed
+  // live (2026-11): Lidarr's post-add refresh silently unmonitored ~100
+  // requested albums, which nothing surfaced until playlist songs stayed
+  // missing for weeks.
+  private async checkUnsearchedRequests(lidarrArtists: LidarrArtist[]): Promise<HealthCheckResult> {
+    const meta = CHECK_META['unsearched-requests']
+    const items: HealthCheckItem[] = []
+    const candidates = (await this.deps.pendingRequests?.list()) ?? []
+    const artistsByMbid = new Map(lidarrArtists.map((a) => [a.foreignArtistId, a]))
+    const albumsCache = new Map<number, Promise<LidarrAlbum[]>>()
+    const getAlbums = (artistId: number) => {
+      let p = albumsCache.get(artistId)
+      if (!p) {
+        p = this.deps.lidarrClient.getAlbums(artistId).catch(() => [])
+        albumsCache.set(artistId, p)
+      }
+      return p
+    }
+    const seenAlbums = new Set<number>()
+    for (const req of candidates) {
+      const found = await stuckInLidarrReason(req, artistsByMbid, getAlbums)
+      if (!found || !isAutoRepairable(found.reason) || !found.artist || !found.album) continue
+      if (seenAlbums.has(found.album.id)) continue
+      seenAlbums.add(found.album.id)
+      items.push({
+        artistId: found.artist.id,
+        artistName: found.artist.artistName,
+        mbid: found.artist.foreignArtistId,
+        albumId: found.album.id,
+        detail: `${found.album.title} — ${
+          found.reason === 'album_unmonitored' ? 'album unmonitored' : 'artist unmonitored'
+        }`,
+      })
+    }
+    return { ...meta, id: 'unsearched-requests', count: items.length, items }
+  }
+
   private checkGenreGaps(
     artists: LidarrArtist[],
     cachedByMbid: Map<string, ArtistCacheEntry>,
@@ -270,6 +332,17 @@ export class LibraryHealthService {
       case 'missing-albums':
         await this.deps.lidarrClient.triggerCommand('ArtistSearch', { artistId: item.artistId })
         break
+
+      case 'unsearched-requests': {
+        const { setArtistsMonitored, setAlbumsMonitored, triggerCommand } = this.deps.lidarrClient
+        if (!item.albumId || !setArtistsMonitored || !setAlbumsMonitored) {
+          throw new Error('Lidarr client cannot change monitoring')
+        }
+        await setArtistsMonitored([item.artistId], true)
+        await setAlbumsMonitored([item.albumId], true)
+        await triggerCommand('AlbumSearch', { albumIds: [item.albumId] })
+        break
+      }
     }
   }
 }

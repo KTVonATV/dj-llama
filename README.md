@@ -35,7 +35,7 @@ Your data stays on your server: one container, an embedded database by default, 
 | **Taste Map** | **AI usage** |
 | ![Taste Map: every library artist and recommendation plotted by how they sound](docs/screenshots/taste-map.png) | ![AI usage: spend this month, spend per day, and cost by feature, with an optional budget](docs/screenshots/ai-usage.png) |
 | **Analytics** | **Library health** |
-| ![Analytics: recommendations per batch, approval rate over time, and top genres by approval rate](docs/screenshots/analytics.png) | ![Library health: monitored albums with no files and artists missing genres, each with a one-click fix](docs/screenshots/library-health.png) |
+| ![Analytics: recommendations per batch, approval rate over time, and top genres by approval rate](docs/screenshots/analytics.png) | ![Library health: requests Lidarr isn't searching for, monitored albums with no files, and artists missing genres, each with a one-click fix](docs/screenshots/library-health.png) |
 
 <p align="center">
   <img src="docs/screenshots/mobile-dashboard.png" alt="Mobile dashboard" width="31%">
@@ -61,7 +61,7 @@ Your data stays on your server: one container, an embedded database by default, 
 **Library and requests**
 - **Search and request** any artist or album from MusicBrainz straight into Lidarr, and track it until it lands.
 - **Identify song.** Tap the mic, let it hear what's playing, and DJ Llama (via Shazam) finds the track and offers to request the album.
-- **Library sync and health.** Background Lidarr and Plex sync, plus health checks for monitored albums with no files and artists missing genres, each with a one-click fix.
+- **Library sync and health.** Background Lidarr and Plex sync, plus health checks for requests Lidarr isn't searching for (album or artist left unmonitored), monitored albums with no files, and artists missing genres, each with a one-click fix.
 - **No Lidarr required.** Run discovery-only and approve into Plex playlists instead.
 
 **Playlists, pushed to Plex**
@@ -70,7 +70,7 @@ Your data stays on your server: one container, an embedded database by default, 
 - **Curated playlists** (Weekly Digest, Genre Focus, Mood Mix, Rediscover) on their own schedules.
 - **Seasonal playlists** (Halloween, Christmas, Summer, and more) appear when the season starts and retire when it ends.
 - **Discover Mix**: describe a vibe and the AI picks albums from your library and approved recommendations.
-- **Import a playlist** from Spotify, Deezer, YouTube Music, or Apple Music; songs Plex already has are added in the source's order, and the rest are listed as missing.
+- **Import a playlist** from Spotify, Deezer, YouTube Music, or Apple Music; songs Plex already has are added in the source's order, and the rest are listed as missing. Missing songs are traced to the album they first appeared on and requested from Lidarr, and they fill in on the next sync once they download. Matching copes with featured-artist credits and censored titles.
 
 **Running it**
 - **Multi-user through Plex.** Anyone with access to your Plex server signs in with their Plex account and gets their own queue, weights, and playlists. Their album requests wait for an admin's approval unless you mark them trusted.

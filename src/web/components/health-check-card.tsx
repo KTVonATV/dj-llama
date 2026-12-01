@@ -1,4 +1,4 @@
-import { Music, Tag } from 'lucide-react'
+import { Music, SearchX, Tag } from 'lucide-react'
 import { useState } from 'react'
 import type { HealthCheckItem, HealthCheckResult } from '../lib/api'
 import { Button } from './ui/button'
@@ -6,11 +6,13 @@ import { Button } from './ui/button'
 const FIX_HINT_KEYS: Record<string, string> = {
   'missing-albums': 'Triggers an album search in Lidarr for each affected artist',
   'genre-gaps': 'Triggers a metadata refresh in Lidarr to fetch genre tags',
+  'unsearched-requests': 'Monitors each album and its artist in Lidarr, then searches for it',
 }
 
 const CHECK_ICONS: Record<string, React.ReactNode> = {
   'missing-albums': <Music size={16} className="text-muted shrink-0" />,
   'genre-gaps': <Tag size={16} className="text-muted shrink-0" />,
+  'unsearched-requests': <SearchX size={16} className="text-muted shrink-0" />,
 }
 
 function severitySurfaceClass(severity: HealthCheckResult['severity']): string {

@@ -117,6 +117,43 @@ export function stripTrailingParenthetical(trackName: string): string {
   return stripped || trackName
 }
 
+// Strips a featured-artist credit from a title, keeping its original case,
+// for use as *query text*. normalize() below already ignores these when
+// comparing, but that only helps once Plex has returned the candidate --
+// confirmed live (2026-11): Plex returns nothing at all for "BigXthaPlug I
+// LIKE IT (feat. Loe Shimmy)", so the post-fetch strip never got a chance.
+export function stripFeaturing(trackName: string): string {
+  const stripped = trackName
+    .replace(/\s*[([](feat\.?|featuring|ft\.?|with)\s+[^)\]]*[)\]]/gi, '')
+    .replace(/\s+(feat\.?|featuring|ft\.?)\s+.*$/i, '')
+    .trim()
+  return stripped || trackName
+}
+
+// Streaming services censor some titles ("Ni**as In Paris") while the
+// library file carries the real word, so neither Plex's search nor an exact
+// normalize() comparison can ever match them. Returns a matcher where each
+// "*" stands for exactly one letter, or null when the title isn't censored.
+export function censoredTitleMatcher(trackName: string): ((title: string) => boolean) | null {
+  if (!trackName.includes('*')) return null
+  const pattern = normalize(trackName)
+    .split('*')
+    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('[a-z]')
+  const re = new RegExp(`^${pattern}$`)
+  return (title: string) => re.test(normalize(title))
+}
+
+// The censored title's uncensored words, as query text ("Ni**as In Paris" ->
+// "In Paris"): a query containing the censored word itself returns nothing.
+export function uncensoredWords(trackName: string): string {
+  return trackName
+    .split(/\s+/)
+    .filter((w) => !w.includes('*'))
+    .join(' ')
+    .trim()
+}
+
 // Exported (unlike the rest of this module's normalization helpers) so
 // callers outside Plex matching -- e.g. checking whether Lidarr already has
 // a *plain* studio file for a track, not just one whose parenthetical-

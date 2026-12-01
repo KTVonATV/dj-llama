@@ -100,6 +100,12 @@ export type LidarrCommand = {
 
 export type AddArtistOptions = {
   monitorOption?: 'all' | 'new' | 'none'
+  // Release-group MBIDs Lidarr's own post-add refresh should leave monitored.
+  // Without this, addOptions.monitor='none' is applied by that async refresh
+  // *after* the caller has already monitored its album, silently unmonitoring
+  // it again (and the artist) -- confirmed live 2026-11: 76 dispatched
+  // requests sat unmonitored in Lidarr and were never searched.
+  albumsToMonitor?: string[]
 }
 
 // Strip to only the fields we need - Lidarr album responses include full
@@ -324,7 +330,8 @@ export function createLidarrClient(url: string, apiKey: string, skipTlsVerify = 
         monitorNewItems: monitor === 'all' ? 'all' : 'none',
         addOptions: {
           monitor,
-          searchForMissingAlbums: monitor === 'all',
+          ...(options?.albumsToMonitor?.length ? { albumsToMonitor: options.albumsToMonitor } : {}),
+          searchForMissingAlbums: monitor === 'all' || !!options?.albumsToMonitor?.length,
         },
       },
       { timeout: METADATA_LOOKUP_TIMEOUT_MS },

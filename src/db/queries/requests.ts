@@ -32,6 +32,27 @@ export async function getRequestById(db: Database, id: number): Promise<RequestR
   return rows[0] ?? null
 }
 
+// Album requests recorded as sent to Lidarr but never seen in the library --
+// candidates for the stuck-in-Lidarr check (core/targets/lidarr-stuck.ts).
+export async function listDispatchedUnconfirmedAlbumRequests(
+  db: Database,
+  createdBefore: Date,
+): Promise<RequestRow[]> {
+  return db
+    .select()
+    .from(requests)
+    .where(
+      and(
+        eq(requests.kind, 'album'),
+        eq(requests.status, 'dispatched'),
+        isNull(requests.libraryConfirmedAt),
+        isNull(requests.dismissedAt),
+        lt(requests.createdAt, createdBefore),
+      ),
+    )
+    .orderBy(desc(requests.createdAt))
+}
+
 // Finds any prior request (regardless of status) for this album, so the
 // playlist auto-request path can retry/update a failed or never-dispatched
 // attempt in place instead of always inserting a fresh duplicate row on

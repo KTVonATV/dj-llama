@@ -468,6 +468,7 @@ export type HealthCheckItem = {
   artistName: string
   mbid: string
   detail: string
+  albumId?: number
 }
 export type HealthCheckResult = {
   id: string

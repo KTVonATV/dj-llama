@@ -21,7 +21,11 @@ import {
 import { zJson } from '@/server/schemas/validator'
 import type { HonoEnv } from '@/server/types'
 
-const VALID_CHECK_IDS: Set<string> = new Set(['missing-albums', 'genre-gaps'])
+const VALID_CHECK_IDS: Set<string> = new Set([
+  'missing-albums',
+  'genre-gaps',
+  'unsearched-requests',
+])
 
 type LibraryRouteDeps = {
   db: Database

@@ -579,3 +579,72 @@ describe('LibraryHealthService', () => {
     })
   })
 })
+
+describe('unsearched-requests check', () => {
+  const artist: LidarrArtist = {
+    id: 7,
+    artistName: 'Offset',
+    foreignArtistId: 'offset-mbid',
+    qualityProfileId: 1,
+    rootFolderPath: '/music',
+    monitored: false,
+    status: 'continuing',
+    genres: ['hip hop'],
+  }
+  const album = {
+    id: 70,
+    title: 'KIARI',
+    artistId: 7,
+    foreignAlbumId: 'kiari-rg',
+    monitored: false,
+    albumType: 'Album',
+    statistics: { trackCount: 23, trackFileCount: 0, percentOfTracks: 0 },
+  } as LidarrAlbum
+  const request = {
+    id: 1293,
+    artistName: 'Offset',
+    albumTitle: 'KIARI',
+    status: 'dispatched',
+    artistMbid: 'offset-mbid',
+    targetActions: { 'lidarr-1': { status: 'added', externalId: 70 } },
+    createdAt: new Date('2026-11-14T00:00:00Z'),
+    libraryConfirmedAt: null,
+    dismissedAt: null,
+  }
+
+  function build() {
+    const client = {
+      getArtists: vi.fn(async () => [artist]),
+      getAlbums: vi.fn(async () => [album]),
+      triggerCommand: vi.fn(async () => ({})),
+      getRootFolders: vi.fn(async () => []),
+      setArtistsMonitored: vi.fn(async () => []),
+      setAlbumsMonitored: vi.fn(async () => []),
+    }
+    const service = new LibraryHealthService({
+      lidarrClient: client,
+      artistCache: { getAll: async () => [] },
+      pendingRequests: { list: async () => [request] },
+    })
+    return { client, service }
+  }
+
+  it('lists requested albums Lidarr left unmonitored', async () => {
+    const { service } = build()
+    const results = await service.runChecks()
+    const check = results.find((r) => r.id === 'unsearched-requests')
+    expect(check?.count).toBe(1)
+    expect(check?.items[0]).toMatchObject({ artistId: 7, albumId: 70 })
+    expect(check?.items[0]?.detail).toContain('KIARI')
+  })
+
+  it('fix re-monitors the album and artist, then searches', async () => {
+    const { client, service } = build()
+    await service.runChecks()
+    const progress = await service.fixCheck('unsearched-requests')
+    expect(progress.status).toBe('completed')
+    expect(client.setArtistsMonitored).toHaveBeenCalledWith([7], true)
+    expect(client.setAlbumsMonitored).toHaveBeenCalledWith([70], true)
+    expect(client.triggerCommand).toHaveBeenCalledWith('AlbumSearch', { albumIds: [70] })
+  })
+})

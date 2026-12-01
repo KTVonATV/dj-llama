@@ -1,6 +1,6 @@
 import { createLidarrClient } from '@/core/clients/lidarr'
 import { errMsg } from '@/core/validation'
-import { throttledLidarrWrite } from './lidarr-throttle'
+import { throttledLidarrWrite, waitForLidarrIdle } from './lidarr-throttle'
 import type { DestinationTarget, TargetAddOptions, TargetResult } from './types'
 
 // Lidarr populates an artist's album list asynchronously after the add, so an
@@ -9,6 +9,9 @@ import type { DestinationTarget, TargetAddOptions, TargetResult } from './types'
 const ALBUM_POLL_ATTEMPTS = 6
 const ALBUM_POLL_DELAY_MS = 1500
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+// How long a fresh artist add waits for Lidarr's own post-add RefreshArtist
+// to finish before monitoring the album -- see addAlbum's new-artist branch.
+const NEW_ARTIST_REFRESH_MAX_WAIT_MS = 2 * 60_000
 
 export type LidarrTargetConfig = {
   url: string
@@ -148,6 +151,7 @@ export function createLidarrTarget(
           artistId = existing?.id
         }
 
+        const isNewArtist = !artistId
         if (!artistId) {
           await config.warmArtist?.(album.artistMbid).catch(() => {})
           const added = await client.addArtist(
@@ -156,7 +160,7 @@ export function createLidarrTarget(
             options?.qualityProfileId ?? qualityProfileId,
             options?.metadataProfileId ?? metadataProfileId,
             options?.rootFolderId ?? rootFolderId,
-            { monitorOption: 'none' },
+            { monitorOption: 'none', albumsToMonitor: [album.releaseGroupMbid] },
           )
           artistId = added.id
         } else {
@@ -217,6 +221,25 @@ export function createLidarrTarget(
           }
         }
 
+        // A fresh add queues an async RefreshArtist that applies the add's
+        // monitor option once it finishes -- which used to land *after* the
+        // monitor/search below and unmonitor both the album and the artist,
+        // so Lidarr never grabbed it (confirmed live 2026-11). albumsToMonitor
+        // above should already prevent that; waiting the refresh out and
+        // then (re-)asserting both flags makes it not depend on Lidarr
+        // internals.
+        if (isNewArtist) {
+          await waitForLidarrIdle(() => client.getCommands(), {
+            maxWaitMs: NEW_ARTIST_REFRESH_MAX_WAIT_MS,
+          })
+          await client.setArtistsMonitored([artistId], true).catch((err) => {
+            console.warn(
+              `[lidarr] Failed to monitor new artist ${artistId} (${album.artistName}):`,
+              errMsg(err),
+            )
+          })
+        }
+
         await client.setAlbumsMonitored([match.id], true)
 
         // Skip the search if Lidarr already has every track on disk -- searching
@@ -231,11 +254,24 @@ export function createLidarrTarget(
           await client.triggerCommand('AlbumSearch', { albumIds: [match.id] })
         }
 
+        // Verify it actually stuck: an album (or artist) left unmonitored is
+        // invisible to Lidarr's searches, which previously still reported as
+        // a clean success and was never retried.
+        const matchId = match.id
+        const after = (await client.getAlbums(artistId).catch(() => [])).find(
+          (a) => a.id === matchId,
+        )
+        const warning =
+          after && !after.monitored
+            ? 'album was added but Lidarr left it unmonitored; it will not be searched until monitored'
+            : undefined
+
         return {
           success: true,
           targetType: 'lidarr',
           targetId,
           externalId: match.id,
+          ...(warning ? { warning } : {}),
         }
       } catch (err: unknown) {
         return {

@@ -95,6 +95,12 @@ import { setSessionStore } from './core/sessions'
 import { dispatchToTargets, isTargetSuccess } from './core/targets/dispatch'
 import { createLidarrTarget } from './core/targets/lidarr'
 import {
+  isAutoRepairable,
+  isStuckCandidate,
+  STUCK_REQUEST_MIN_AGE_MS,
+  stuckInLidarrReason,
+} from './core/targets/lidarr-stuck'
+import {
   normalize as normalizeForMatch,
   stripSearchQualifier,
   stripTrailingParenthetical,
@@ -188,6 +194,7 @@ import {
 import {
   createRequest,
   findRequestForAlbum,
+  listDispatchedUnconfirmedAlbumRequests,
   listRequestsForUser,
   resolveRequest,
   toRequestHistoryEntries,
@@ -481,6 +488,11 @@ function makeLazyLidarrClient() {
       if (!client) throw new Error('Lidarr not configured')
       return client.setArtistsMonitored(artistIds, monitored)
     },
+    setAlbumsMonitored: async (albumIds: number[], monitored: boolean) => {
+      const client = await getClient()
+      if (!client) throw new Error('Lidarr not configured')
+      return client.setAlbumsMonitored(albumIds, monitored)
+    },
     triggerCommand: async (name: string, body?: Record<string, unknown>) => {
       const client = await getClient()
       if (!client) throw new Error('Lidarr not configured')
@@ -494,6 +506,10 @@ const lazyLidarrClient = makeLazyLidarrClient()
 
 const libraryHealth = new LibraryHealthService({
   lidarrClient: lazyLidarrClient,
+  pendingRequests: {
+    list: () =>
+      listDispatchedUnconfirmedAlbumRequests(db, new Date(Date.now() - STUCK_REQUEST_MIN_AGE_MS)),
+  },
   artistCache: {
     getAll: async () => db.select({ mbid: artists.mbid, genres: artists.genres }).from(artists),
   },
@@ -1118,6 +1134,15 @@ async function autoRequestMissingPlaylistTracks(
   const knownArtistsByName = new Map(
     knownLidarrArtists.map((a) => [normalizeArtistName(a.artistName), a] as const),
   )
+  const albumsByArtistId = new Map<number, Promise<LidarrAlbum[]>>()
+  const getAlbumsMemo = (artistId: number) => {
+    let albums = albumsByArtistId.get(artistId)
+    if (!albums) {
+      albums = lidarr.getAlbums(artistId).catch(() => [])
+      albumsByArtistId.set(artistId, albums)
+    }
+    return albums
+  }
 
   // Tracks that need the AI resolution pass below instead of an MB-resolved
   // target: either MusicBrainz couldn't resolve anything usable at all
@@ -1521,6 +1546,24 @@ async function autoRequestMissingPlaylistTracks(
             )
       }
 
+      // A brand-new artist matched only by the unverified AI/source-tag
+      // album title (no releaseGroupMbid from MusicBrainz) has had nothing
+      // check that the album actually has the song -- confirmed live
+      // (2026-11): Playboi Carti "AHH YEA" requested the unrelated
+      // self-titled "Playboi Carti". Check the matched release-group's
+      // tracklist on MusicBrainz before requesting it. A MusicBrainz error
+      // keeps the match (same as before) rather than dropping the request.
+      if (match?.foreignAlbumId && !releaseGroupMbid && !lidarrArtist) {
+        const mbTracks = await mbClient.getReleaseTracks(match.foreignAlbumId).catch(() => null)
+        const target = normalizeTrackTitle(trackName)
+        if (mbTracks && !mbTracks.some((t) => normalizeTrackTitle(t.title) === target)) {
+          console.warn(
+            `[playlist-import] '${artistName} - ${match.title}' doesn't contain '${trackName}', skipping unverified match`,
+          )
+          match = undefined
+        }
+      }
+
       if (!match?.artist?.foreignArtistId || !match.foreignAlbumId) {
         unmatchedCount++
         console.warn(`[playlist-import] No Lidarr match for '${artistName} - ${albumTitle}'`)
@@ -1536,9 +1579,24 @@ async function autoRequestMissingPlaylistTracks(
       // failed attempt, or one that got created but never actually reached
       // dispatch (e.g. the app restarted mid-batch -- see the catch block
       // below), is worth retrying in place.
+      //
+      // Also retried: a 'dispatched' request that Lidarr will never grab --
+      // its album/artist left unmonitored (see core/targets/
+      // lidarr-stuck.ts). Re-dispatching goes back through addAlbum, which
+      // re-monitors and searches; without this such requests stayed stuck
+      // forever, since 'dispatched' used to count as done.
+      const stuckInLidarr =
+        !!existing &&
+        autoDispatches &&
+        isStuckCandidate(existing) &&
+        isAutoRepairable(
+          (await stuckInLidarrReason(existing, knownArtistsByMbid, getAlbumsMemo))?.reason ??
+            'album_missing',
+        )
       const retryable =
         !!existing &&
         (existing.status === 'failed' ||
+          stuckInLidarr ||
           (existing.status === 'pending' && autoDispatches && existing.targetActions == null))
       if (existing && !retryable) {
         skippedExistingCount++

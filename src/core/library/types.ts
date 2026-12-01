@@ -1,4 +1,4 @@
-export type HealthCheckId = 'missing-albums' | 'genre-gaps'
+export type HealthCheckId = 'missing-albums' | 'genre-gaps' | 'unsearched-requests'
 
 export type HealthCheckSeverity = 'info' | 'warning' | 'error'
 
@@ -17,6 +17,8 @@ export type HealthCheckItem = {
   artistName: string
   mbid: string
   detail: string
+  // Set for per-album checks (unsearched-requests) so the fix can target it.
+  albumId?: number
 }
 
 export type HealthFixProgress = {

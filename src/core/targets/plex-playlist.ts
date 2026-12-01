@@ -4,11 +4,14 @@ import type { ServiceTestResult } from '@/core/types'
 import { errMsg } from '@/core/validation'
 import {
   artistNamesMatch,
+  censoredTitleMatcher,
   isAlternateVersionCandidate,
   pickBestTrackMatch,
   pickUnambiguousTitleOnlyMatch,
+  stripFeaturing,
   stripSearchQualifier,
   stripTrailingParenthetical,
+  uncensoredWords,
 } from './playlist-match'
 import type {
   DestinationTarget,
@@ -255,6 +258,49 @@ function createPlexHelpers(config: PlexPlaylistConfig) {
       if (byCurlyMatch) {
         console.log(`[plex-search] MATCH "${label}" via curly-apostrophe retry`)
         return { ratingKey: byCurlyMatch }
+      }
+    }
+
+    // Artist-scoped query with the featured-artist credit dropped. Plex
+    // returns nothing for the raw "Artist Title (feat. X)" text, and the
+    // title-only retries can't help a common title ("I LIKE IT"): the real
+    // track falls outside the capped candidate window behind dozens of
+    // same-named songs. Confirmed live (2026-11): BigXthaPlug "I LIKE IT
+    // (feat. Loe Shimmy)" and Offset "Different Species (feat. Gunna)".
+    const featStripped = stripFeaturing(trackName)
+    if (featStripped !== trackName) {
+      tiersAttempted++
+      const byFeatRes = await tryHubSearch(`${artistName} ${featStripped}`)
+      if (byFeatRes.error) errors.push(`feat-stripped: ${byFeatRes.error}`)
+      const byFeat = byFeatRes.candidates.filter((c) =>
+        c.artists.some((a) => artistNamesMatch(a, artistName)),
+      )
+      const byFeatMatch = pickBestTrackMatch(byFeat, artistName, featStripped)
+      if (byFeatMatch) {
+        console.log(`[plex-search] MATCH "${label}" via feat-stripped artist query`)
+        return { ratingKey: byFeatMatch }
+      }
+    }
+
+    // Censored source title ("Ni**as In Paris") vs the real word on the
+    // file: query by artist + the uncensored words only, then match with
+    // each "*" standing for one letter (see censoredTitleMatcher).
+    const censorMatch = censoredTitleMatcher(trackName)
+    const censorQueryWords = uncensoredWords(trackName)
+    if (censorMatch && censorQueryWords) {
+      const foldedArtist = artistName.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      for (const query of [`${foldedArtist} ${censorQueryWords}`, censorQueryWords]) {
+        tiersAttempted++
+        const res = await tryHubSearch(query)
+        if (res.error) errors.push(`censored: ${res.error}`)
+        const hits = res.candidates.filter(
+          (c) => censorMatch(c.title) && c.artists.some((a) => artistNamesMatch(a, artistName)),
+        )
+        const hit = hits[0] ? pickBestTrackMatch(hits, artistName, hits[0].title) : null
+        if (hit) {
+          console.log(`[plex-search] MATCH "${label}" via censored-title query "${query}"`)
+          return { ratingKey: hit }
+        }
       }
     }
 
