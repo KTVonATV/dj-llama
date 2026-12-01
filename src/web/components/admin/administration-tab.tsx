@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { CollapsibleCard } from '@/web/components/collapsible-card'
 import { getSystemInfo } from '@/web/lib/api'
 import { BackupSection } from './backup-section'
+import { IntegrationsSection } from './integrations-section'
 import { MaintenanceSection } from './maintenance-section'
 import { MigrateBackendSection } from './migrate-backend-section'
 import { SystemSection } from './system-section'
@@ -20,6 +21,13 @@ export function AdministrationTab() {
         subtitle="Keep a copy of your data, or bring one back."
       >
         <BackupSection />
+      </CollapsibleCard>
+
+      <CollapsibleCard
+        title="API Key"
+        subtitle="For other apps, like a dashboard's Music recommendations."
+      >
+        <IntegrationsSection />
       </CollapsibleCard>
 
       <CollapsibleCard title="Maintenance">

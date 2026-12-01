@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "integrations_api_key" text;

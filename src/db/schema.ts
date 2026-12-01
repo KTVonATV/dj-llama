@@ -53,6 +53,10 @@ export const settings = pgTable('settings', {
   audiodbApiKey: text('audiodb_api_key'),
   // Optional: enables Last.fm as a second similar-artists source for discovery.
   lastfmApiKey: text('lastfm_api_key'),
+  // What other apps (a dashboard's Music recommendations) send as their Bearer token to
+  // /api/v1/integrations/recommendations. Made on first use; Settings -> Administration
+  // -> API Key shows it and makes a new one. DJLLAMA_INTEGRATIONS_TOKEN, if set, wins.
+  integrationsApiKey: text('integrations_api_key'),
   audiodbProxyImages: boolean('audiodb_proxy_images').notNull().default(false),
   wikidataEnabled: boolean('wikidata_enabled').notNull().default(true),
   preferences: jsonb('preferences').$type<Preferences>(),

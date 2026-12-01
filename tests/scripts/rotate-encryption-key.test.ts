@@ -54,6 +54,7 @@ describe('encryption-key rotation coverage', () => {
             audiodb_api_key text,
             lastfm_api_key text,
             audd_api_key text,
+            integrations_api_key text,
             plex_admin_token text,
             preferences jsonb
           );

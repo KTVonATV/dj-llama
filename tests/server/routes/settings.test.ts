@@ -885,3 +885,100 @@ describe('POST /api/v1/settings/test-webhook', () => {
     expect(res.status).toBe(400)
   })
 })
+
+describe('integrations API key (Settings -> Administration -> API Key)', () => {
+  it('makes and stores a key the first time an admin looks, then keeps it', async () => {
+    let stored: string | null = null
+    const getSettings = vi.fn(
+      async () => ({ ...mockSettings, integrationsApiKey: stored }) as unknown as SettingsRow,
+    )
+    const updateSettings = vi.fn(async (partial: { integrationsApiKey?: string }) => {
+      stored = partial.integrationsApiKey ?? stored
+    })
+    const app = createApp(
+      makeDeps({ getSettings, updateSettings } as unknown as Partial<AppDependencies>),
+    )
+    const first = await authedRequest(app, '/api/v1/settings/integrations-key')
+    expect(first.status).toBe(200)
+    const a = (await first.json()) as { key: string; envManaged: boolean; feed: string }
+    expect(a.key).toMatch(/^[A-Za-z0-9_-]{32}$/)
+    expect(a.envManaged).toBe(false)
+    expect(a.feed).toMatch(/\/api\/v1\/integrations\/recommendations$/)
+    expect(updateSettings).toHaveBeenCalledWith({ integrationsApiKey: a.key })
+
+    const again = (await (
+      await authedRequest(app, '/api/v1/settings/integrations-key')
+    ).json()) as { key: string }
+    expect(again.key).toBe(a.key)
+    expect(updateSettings).toHaveBeenCalledTimes(1)
+
+    const regen = await authedRequest(app, '/api/v1/settings/integrations-key/regenerate', {
+      method: 'POST',
+    })
+    expect(regen.status).toBe(200)
+    const b = (await regen.json()) as { key: string }
+    expect(b.key).not.toBe(a.key)
+    expect(stored).toBe(b.key)
+  })
+
+  it('never puts the key in the general settings response', async () => {
+    const app = createApp(
+      makeDeps({
+        getSettings: vi.fn(
+          async () =>
+            ({ ...mockSettings, integrationsApiKey: 'top-secret-key' }) as unknown as SettingsRow,
+        ),
+      }),
+    )
+    const res = await authedRequest(app, '/api/v1/settings')
+    expect(res.status).toBe(200)
+    expect(JSON.stringify(await res.json())).not.toContain('top-secret-key')
+  })
+
+  it('is admin-only', async () => {
+    const app = createApp(
+      makeDeps({
+        getUserById: vi.fn(async () => ({ id: 1, username: 'member', isAdmin: false }) as never),
+      }),
+    )
+    const res = await authedRequest(app, '/api/v1/settings/integrations-key')
+    expect(res.status).toBe(403)
+    const regen = await authedRequest(app, '/api/v1/settings/integrations-key/regenerate', {
+      method: 'POST',
+    })
+    expect(regen.status).toBe(403)
+  })
+
+  it('the recommendations feed takes the stored key: missing -> 503, wrong -> 401', async () => {
+    const none = createApp(
+      makeDeps({
+        getSettings: vi.fn(
+          async () => ({ ...mockSettings, integrationsApiKey: null }) as unknown as SettingsRow,
+        ),
+      }),
+    )
+    expect(
+      (
+        await none.request('/api/v1/integrations/recommendations', {
+          headers: { Authorization: 'Bearer x' },
+        })
+      ).status,
+    ).toBe(503)
+    const app = createApp(
+      makeDeps({
+        getSettings: vi.fn(
+          async () =>
+            ({ ...mockSettings, integrationsApiKey: 'stored-key' }) as unknown as SettingsRow,
+        ),
+      }),
+    )
+    expect(
+      (
+        await app.request('/api/v1/integrations/recommendations', {
+          headers: { Authorization: 'Bearer wrong' },
+        })
+      ).status,
+    ).toBe(401)
+    expect((await app.request('/api/v1/integrations/recommendations')).status).toBe(401)
+  })
+})

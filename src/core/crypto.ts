@@ -164,6 +164,7 @@ export const SENSITIVE_SETTINGS = [
   'audiodbApiKey',
   'lastfmApiKey',
   'plexAdminToken',
+  'integrationsApiKey',
 ] as const
 export const SENSITIVE_OAUTH = ['accessToken', 'refreshToken', 'clientSecret'] as const
 export const SENSITIVE_PREFERENCES = ['fanartApiKey'] as const

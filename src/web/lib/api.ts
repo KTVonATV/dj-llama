@@ -1386,6 +1386,15 @@ export const migrateBackendApi = (target: MigrateTarget, overwrite = false) =>
     body: JSON.stringify({ target, overwrite }),
   })
 
+// ── Admin: API key for other apps ──────────────
+
+export type IntegrationsKey = { key: string; envManaged: boolean; feed: string }
+
+export const getIntegrationsKey = () => fetchApi<IntegrationsKey>('/settings/integrations-key')
+
+export const regenerateIntegrationsKey = () =>
+  fetchApi<{ key: string }>('/settings/integrations-key/regenerate', { method: 'POST' })
+
 // ── Admin: Hygiene ─────────────────────────────
 
 export const clearImageFailures = () =>

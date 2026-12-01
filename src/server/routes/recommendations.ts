@@ -153,7 +153,8 @@ export function recommendationRoutes(deps: AppDependencies) {
   // Machine-to-machine, read-only -- e.g. BuxFlix's landing page pulling
   // recommendations into its Music carousel. Not session/legacy-token auth
   // (see middleware/auth.ts's PUBLIC_PATHS entry for this path): validates
-  // its own Authorization: Bearer against DJLLAMA_INTEGRATIONS_TOKEN, scoped
+  // its own Authorization: Bearer against the integrations API key (Settings ->
+  // Administration -> API Key, or DJLLAMA_INTEGRATIONS_TOKEN), scoped
   // to the owner account (getOwnerUserId -- there's no session here to scope
   // by, and DJ Llama's own recommendation flow is single-primary-user in
   // practice) and trimmed to only the fields worth showing on an external
@@ -162,18 +163,21 @@ export function recommendationRoutes(deps: AppDependencies) {
   // artist-discography.tsx) so the card can actually be requested -- no
   // aiReasoning, no internal ids.
   router.get('/api/v1/integrations/recommendations', async (c) => {
-    if (!envConfig.integrationsToken) {
+    // The key from Settings -> Administration -> API Key, or DJLLAMA_INTEGRATIONS_TOKEN.
+    const expected =
+      envConfig.integrationsToken ?? (await deps.getSettings())?.integrationsApiKey ?? null
+    if (!expected) {
       return problem(
         c,
         'integrations-not-configured',
         'Integrations not configured',
         503,
-        'DJLLAMA_INTEGRATIONS_TOKEN is not set.',
+        'Make an API key in Settings -> Administration -> API Key.',
       )
     }
     const header = c.req.header('Authorization')
     const token = header?.startsWith('Bearer ') ? header.slice(7) : undefined
-    if (!token || !safeCompare(token, envConfig.integrationsToken)) {
+    if (!token || !safeCompare(token, expected)) {
       return problem(c, 'integrations-unauthorized', 'Unauthorized', 401)
     }
     const ownerId = await getOwnerUserId(deps.db)

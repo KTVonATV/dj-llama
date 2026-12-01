@@ -159,6 +159,8 @@ Most configuration lives in the web UI: connections, discovery preferences, sche
 
 **Behind a reverse proxy**, set `ALLOWED_ORIGIN` to the exact public origin, such as `https://dj-llama.example.com`. It drives CORS, CSRF checks, and the session cookie. Cookies stay `Secure` in production; if you really run over plain HTTP, set `DJLLAMA_ALLOW_INSECURE_COOKIES=true` with a matching `http://` origin and accept that the session cookie can be intercepted.
 
+**Dashboards.** Other apps, such as [Marquee](https://github.com/jbuxxy/marquee), can show DJ Llama's recommendations. **Settings → Administration → API Key** has the key to give them and the feed to read (`GET /api/v1/integrations/recommendations` with `Authorization: Bearer <key>`); **Make a New Key** replaces it. To manage it yourself, set `DJLLAMA_INTEGRATIONS_TOKEN` instead.
+
 **Local and OpenAI-compatible AI.** For Open WebUI, choose **OpenAI-Compatible** with a base URL ending in `/api` (for example `http://<open-webui-host>:<port>/api`). Other compatible servers take their root or a `/v1` base. If a local model is slow to load, raise `DJLLAMA_AI_TIMEOUT_SECONDS` (for example `180`).
 
 ## Backup and restore

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import * as z from 'zod'
@@ -225,6 +226,8 @@ async function buildSettingsResponse(
   if (!row) return null
 
   let response: Record<string, unknown> = { ...row }
+  // The integrations key has its own admin-only endpoint (below); never in here.
+  delete response.integrationsApiKey
 
   // Non-admins get a stripped view of global settings
   if (!isAdmin) {
@@ -255,8 +258,51 @@ async function buildSettingsResponse(
   return response
 }
 
+const INTEGRATIONS_FEED_PATH = '/api/v1/integrations/recommendations'
+
+function newIntegrationsKey(): string {
+  return randomBytes(24).toString('base64url')
+}
+
 export function settingsRoutes(deps: AppDependencies) {
   const router = new Hono<HonoEnv>()
+
+  // Settings -> Administration -> API Key: the key other apps (a dashboard's Music
+  // recommendations) send as Authorization: Bearer to INTEGRATIONS_FEED_PATH. Made the
+  // first time an admin looks, so there's always one to copy. When
+  // DJLLAMA_INTEGRATIONS_TOKEN is set it's the key instead, and isn't shown or replaced
+  // here.
+  router.get('/api/v1/settings/integrations-key', adminGuard(deps.getUserById), async (c) => {
+    const origin = envConfig.allowedOrigin || new URL(c.req.url).origin
+    const feed = new URL(INTEGRATIONS_FEED_PATH, origin).href
+    if (envConfig.integrationsToken) return c.json({ key: '', envManaged: true, feed })
+    const settings = await deps.getSettings()
+    let key = settings?.integrationsApiKey ?? ''
+    if (!key) {
+      key = newIntegrationsKey()
+      await deps.updateSettings({ integrationsApiKey: key })
+    }
+    return c.json({ key, envManaged: false, feed })
+  })
+
+  router.post(
+    '/api/v1/settings/integrations-key/regenerate',
+    adminGuard(deps.getUserById),
+    async (c) => {
+      if (envConfig.integrationsToken) {
+        return problem(
+          c,
+          'integrations-key-env-managed',
+          'Set by the environment',
+          409,
+          'DJLLAMA_INTEGRATIONS_TOKEN is set; change it there.',
+        )
+      }
+      const key = newIntegrationsKey()
+      await deps.updateSettings({ integrationsApiKey: key })
+      return c.json({ key })
+    },
+  )
 
   router.get('/api/v1/settings', async (c) => {
     const userId = c.get('userId')
